@@ -32,6 +32,7 @@ logger = logging.getLogger(__name__)
 
 from backend.database.database import get_db
 from backend.database.models import Cart, CartItem, Inventory, Order, Product, User
+from backend.services.session_store import delete_session, get_session, save_session
 from backend.tools.cart_tools import (
     add_to_cart,
     remove_from_cart,
@@ -42,10 +43,6 @@ from backend.tools.vector_search import get_vector_service
 from backend.workflows.shopping_graph import run_shopping_workflow
 
 router = APIRouter()
-
-# ── In-memory session storage (replace with Redis in production) ───────────────
-# Maps session_id → list of BaseMessage
-_sessions: dict[str, list] = {}
 
 
 # ── Request / Response Schemas ────────────────────────────────────────────────
@@ -108,7 +105,7 @@ async def chat(req: ChatRequest):
     Send a message to the multi-agent AI system.
     Returns a streaming JSON-lines response for real-time display.
     """
-    history = _sessions.get(req.session_id, [])
+    history = await get_session(req.session_id)
 
     # Fetch user preferences for personalization
     user_context = {"user_id": req.user_id}
@@ -119,12 +116,13 @@ async def chat(req: ChatRequest):
         user_context=user_context,
     )
 
-    # Persist updated history
-    _sessions[req.session_id] = (
+    # Persist updated history to session store (Redis or in-memory fallback)
+    updated_history = (
         history
         + [HumanMessage(content=req.message)]
         + [AIMessage(content=result["response"])]
-    )[-40:]  # keep last 20 turns (40 messages)
+    )
+    await save_session(req.session_id, updated_history)
 
     return {
         "response": result["response"],
@@ -132,6 +130,35 @@ async def chat(req: ChatRequest):
         "tool_calls": result["tool_calls"],
         "session_id": req.session_id,
     }
+
+
+@router.delete("/chat/{session_id}")
+async def clear_session(session_id: str):
+    """Clear conversation history for a session."""
+    await delete_session(session_id)
+    return {"message": f"Session '{session_id}' cleared."}
+
+
+# ── Recommendations ────────────────────────────────────────────────────────────
+
+@router.get("/recommendations")
+async def get_recommendations(user_id: int = Query(1), limit: int = Query(5, le=20)):
+    """Get personalised product recommendations based on purchase history."""
+    from backend.tools.recommendation_tool import get_purchase_history_recommendations
+    result = await get_purchase_history_recommendations.ainvoke(
+        {"user_id": user_id, "limit": limit}
+    )
+    return _parse_tool_result(result)
+
+
+@router.get("/products/{product_id}/bought-together")
+async def bought_together(product_id: int, limit: int = Query(4, le=10)):
+    """Get products frequently bought together with the given product."""
+    from backend.tools.recommendation_tool import get_frequently_bought_together
+    result = await get_frequently_bought_together.ainvoke(
+        {"product_id": product_id, "limit": limit}
+    )
+    return _parse_tool_result(result)
 
 
 # ── Products ───────────────────────────────────────────────────────────────────

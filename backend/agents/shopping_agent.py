@@ -28,6 +28,10 @@ from backend.tools.product_search_tool import (
     get_product_details,
     search_products,
 )
+from backend.tools.recommendation_tool import (
+    get_frequently_bought_together,
+    get_purchase_history_recommendations,
+)
 
 SYSTEM_PROMPT = """You are an expert AI shopping assistant for an Indian e-commerce platform.
 
@@ -42,6 +46,8 @@ Your capabilities:
 3. **Comparison**: Compare multiple products side-by-side
 4. **Cart Management**: Add/remove/view cart items
 5. **Recommendations**: Suggest the best product for the user's needs
+6. **Personalised suggestions**: Recommend based on past purchases
+7. **Frequently bought together**: Show companion products
 
 Guidelines:
 - Always search before recommending
@@ -62,4 +68,5 @@ def create_shopping_agent() -> AgentBase:
     return create_agent("shopping_agent", [
         search_products, get_product_details, compare_products,
         add_to_cart, remove_from_cart, update_cart_quantity, view_cart,
+        get_purchase_history_recommendations, get_frequently_bought_together,
     ], SYSTEM_PROMPT)

@@ -199,23 +199,57 @@ async def track_order(order_identifier: str, user_id: int) -> str:
     if order.user_id != user_id:
         return json.dumps({"found": False, "message": "Order not found for this user."})
 
-    # Simulate tracking milestones
-    status_timeline = {
-        OrderStatus.PENDING: ["Order placed"],
-        OrderStatus.CONFIRMED: ["Order placed", "Order confirmed"],
-        OrderStatus.PROCESSING: ["Order placed", "Order confirmed", "Being packed"],
-        OrderStatus.SHIPPED: ["Order placed", "Order confirmed", "Packed", "Shipped"],
-        OrderStatus.DELIVERED: ["Order placed", "Confirmed", "Packed", "Shipped", "Delivered ✅"],
-        OrderStatus.CANCELLED: ["Order placed", "Cancelled ❌"],
-        OrderStatus.REFUNDED: ["Order placed", "Cancelled", "Refunded ✅"],
+    # Build a timestamped tracking timeline derived from order dates
+    placed_at = order.created_at
+    confirmed_at = placed_at + timedelta(minutes=10)
+    packed_at = placed_at + timedelta(hours=18)
+    shipped_at = placed_at + timedelta(days=1)
+    delivered_at = order.estimated_delivery or (placed_at + timedelta(days=5))
+
+    def _fmt(dt: datetime) -> str:
+        return dt.strftime("%b %d, %Y %H:%M")
+
+    _status_index = {
+        OrderStatus.PENDING: 0,
+        OrderStatus.CONFIRMED: 1,
+        OrderStatus.PROCESSING: 2,
+        OrderStatus.SHIPPED: 3,
+        OrderStatus.DELIVERED: 4,
+        OrderStatus.CANCELLED: 1,
+        OrderStatus.REFUNDED: 2,
     }
+    current_idx = _status_index.get(order.status, 0)
+
+    all_milestones = [
+        {"step": "Order placed", "timestamp": _fmt(placed_at), "completed": current_idx >= 0},
+        {"step": "Order confirmed", "timestamp": _fmt(confirmed_at), "completed": current_idx >= 1},
+        {"step": "Being packed", "timestamp": _fmt(packed_at), "completed": current_idx >= 2},
+        {"step": "Shipped", "timestamp": _fmt(shipped_at), "completed": current_idx >= 3},
+        {"step": "Delivered", "timestamp": _fmt(delivered_at), "completed": current_idx >= 4},
+    ]
+
+    if order.status == OrderStatus.CANCELLED:
+        all_milestones = [
+            {"step": "Order placed", "timestamp": _fmt(placed_at), "completed": True},
+            {"step": "Cancelled", "timestamp": _fmt(confirmed_at), "completed": True},
+        ]
+    elif order.status == OrderStatus.REFUNDED:
+        all_milestones = [
+            {"step": "Order placed", "timestamp": _fmt(placed_at), "completed": True},
+            {"step": "Cancelled", "timestamp": _fmt(confirmed_at), "completed": True},
+            {"step": "Refunded", "timestamp": _fmt(packed_at), "completed": True},
+        ]
 
     return json.dumps({
         "found": True,
         "order_id": order.id,
         "order_number": order.order_number,
         "status": order.status.value,
-        "timeline": status_timeline.get(order.status, []),
+        "timeline": all_milestones,
+        "current_step": next(
+            (m["step"] for m in reversed(all_milestones) if m["completed"]),
+            "Order placed",
+        ),
         "items": [
             {
                 "name": oi.product.name,

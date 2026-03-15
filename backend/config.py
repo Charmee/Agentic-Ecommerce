@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     LLM_MODEL: str = "gpt-4o-mini"          # used when provider == openai
     ANTHROPIC_MODEL: str = "claude-sonnet-4-6"  # used when provider == anthropic
 
+    # ── Redis (optional – session persistence) ────────────────────────────────
+    REDIS_URL: str = "redis://localhost:6379/0"
+
     # ── CORS ──────────────────────────────────────────────────────────────────
     CORS_ORIGINS: list[str] = [
         "http://localhost:3000",

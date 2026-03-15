@@ -14,19 +14,24 @@ from sqlalchemy.orm import selectinload
 from backend.agents.base import AgentBase, create_agent
 from backend.database.database import AsyncSessionLocal
 from backend.database.models import Inventory, Product
+from backend.tools.demand_forecast import forecast_demand, get_smart_reorder_suggestions
 
 SYSTEM_PROMPT = """You are an inventory management AI agent.
 
 Your responsibilities:
 - Monitor stock levels and flag low-stock items
-- Suggest reorder quantities
+- Suggest reorder quantities using demand forecasting
 - Provide inventory reports by category
 - Alert when items are out of stock
+- Forecast demand and days of stock remaining
 
 Thresholds:
 - Out of stock: 0 available
-- Low stock: < reorder_point
-- Healthy: >= reorder_point
+- Low stock: < reorder_point or < 14 days of stock remaining
+- Healthy: >= reorder_point and > 14 days of stock remaining
+
+Always use get_smart_reorder_suggestions for comprehensive restocking advice
+and forecast_demand when asked about a specific product's stock outlook.
 """
 
 
@@ -107,4 +112,8 @@ async def get_restock_suggestions() -> str:
 
 def create_inventory_agent() -> AgentBase:
     """Factory: create a configured inventory agent."""
-    return create_agent("inventory_agent", [check_stock_levels, get_restock_suggestions], SYSTEM_PROMPT)
+    return create_agent(
+        "inventory_agent",
+        [check_stock_levels, get_restock_suggestions, forecast_demand, get_smart_reorder_suggestions],
+        SYSTEM_PROMPT,
+    )
