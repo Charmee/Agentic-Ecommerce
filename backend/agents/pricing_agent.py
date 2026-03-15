@@ -10,7 +10,7 @@ from typing import Optional
 from langchain_core.tools import tool
 from sqlalchemy import select
 
-from backend.agents.base import AgentBase, build_llm
+from backend.agents.base import AgentBase, create_agent
 from backend.database.database import AsyncSessionLocal
 from backend.database.models import Product
 
@@ -123,11 +123,4 @@ async def find_best_deals(
 
 def create_pricing_agent() -> AgentBase:
     """Factory: create a configured pricing agent."""
-    llm = build_llm()
-    tools = [get_price_analysis, find_best_deals]
-    return AgentBase(
-        llm=llm,
-        tools=tools,
-        system_prompt=SYSTEM_PROMPT,
-        name="pricing_agent",
-    )
+    return create_agent("pricing_agent", [get_price_analysis, find_best_deals], SYSTEM_PROMPT)

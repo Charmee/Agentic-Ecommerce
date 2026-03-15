@@ -11,6 +11,9 @@ import {
   ShoppingBag,
 } from "lucide-react";
 import { fetchCart, removeFromCart, Cart } from "@/lib/api";
+import { formatPrice } from "@/lib/utils";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
+import OrderSummary from "@/components/OrderSummary";
 
 export default function CartPage() {
   const [cart, setCart] = useState<Cart | null>(null);
@@ -45,11 +48,7 @@ export default function CartPage() {
   if (loading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-12">
-        <div className="animate-pulse space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-white rounded-2xl h-24 border border-purple-50" />
-          ))}
-        </div>
+        <LoadingSkeleton rows={3} />
       </div>
     );
   }
@@ -115,10 +114,10 @@ export default function CartPage() {
                   <div className="flex items-center justify-between mt-2">
                     <div>
                       <span className="text-gray-500 text-xs">
-                        ₹{item.unit_price.toLocaleString("en-IN")} × {item.quantity}
+                        ₹{formatPrice(item.unit_price)} × {item.quantity}
                       </span>
                       <p className="font-bold text-gray-900">
-                        ₹{item.line_total.toLocaleString("en-IN")}
+                        ₹{formatPrice(item.line_total)}
                       </p>
                     </div>
                     <button
@@ -140,48 +139,19 @@ export default function CartPage() {
 
           {/* Order Summary */}
           <div className="lg:col-span-1">
-            <div className="bg-white rounded-2xl border border-purple-50 shadow-sm p-6 sticky top-24">
+            <div className="card p-6 sticky top-24">
               <h2 className="text-lg font-bold text-gray-800 mb-4">
                 Order Summary
               </h2>
-              <div className="space-y-2 mb-4">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">
-                    Subtotal ({cart.item_count} items)
-                  </span>
-                  <span className="font-medium">
-                    ₹{cart.subtotal.toLocaleString("en-IN")}
-                  </span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-500">Shipping</span>
-                  <span className="font-medium text-green-600">
-                    {cart.subtotal >= 999 ? "FREE" : "₹99"}
-                  </span>
-                </div>
-              </div>
-              <div className="border-t border-gray-100 pt-4 mb-6">
-                <div className="flex justify-between font-bold text-lg">
-                  <span>Total</span>
-                  <span className="text-brand-700">
-                    ₹
-                    {(
-                      cart.subtotal + (cart.subtotal >= 999 ? 0 : 99)
-                    ).toLocaleString("en-IN")}
-                  </span>
-                </div>
-              </div>
-
-              {cart.subtotal < 999 && (
-                <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 mb-4 text-xs text-amber-700">
-                  Add ₹{(999 - cart.subtotal).toLocaleString("en-IN")} more for
-                  FREE shipping!
-                </div>
-              )}
+              <OrderSummary
+                subtotal={cart.subtotal}
+                itemCount={cart.item_count}
+                showUpsell
+              />
 
               <Link
                 href="/checkout"
-                className="w-full bg-brand-600 hover:bg-brand-700 text-white py-3 rounded-xl font-semibold text-center flex items-center justify-center gap-2 transition-colors shadow-md hover:shadow-lg"
+                className="btn-primary w-full mt-6 py-3 text-center flex items-center justify-center gap-2 shadow-md hover:shadow-lg"
               >
                 Proceed to Checkout
                 <ArrowRight className="w-4 h-4" />

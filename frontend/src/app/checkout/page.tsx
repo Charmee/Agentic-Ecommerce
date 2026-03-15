@@ -11,6 +11,8 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { checkoutCart, fetchCart, Cart } from "@/lib/api";
+import { formatPrice } from "@/lib/utils";
+import OrderSummary from "@/components/OrderSummary";
 
 type CheckoutStep = "address" | "payment" | "confirm" | "success";
 
@@ -111,7 +113,7 @@ export default function CheckoutPage() {
             <div className="flex justify-between mb-2">
               <span className="text-gray-500 text-sm">Total Amount</span>
               <span className="font-bold">
-                ₹{orderResult.total?.toLocaleString("en-IN")}
+                ₹{formatPrice(orderResult.total ?? 0)}
               </span>
             </div>
             <div className="flex justify-between">
@@ -286,7 +288,7 @@ export default function CheckoutPage() {
                       {item.name} × {item.quantity}
                     </span>
                     <span className="font-medium">
-                      ₹{item.line_total.toLocaleString("en-IN")}
+                      ₹{formatPrice(item.line_total)}
                     </span>
                   </div>
                 ))}
@@ -326,35 +328,9 @@ export default function CheckoutPage() {
 
         {/* Summary */}
         <div>
-          <div className="bg-white rounded-2xl border border-purple-50 shadow-sm p-5 sticky top-24">
-            <h3 className="font-bold text-gray-800 mb-3">
-              Order Summary
-            </h3>
-            <div className="space-y-1 text-sm mb-3">
-              <div className="flex justify-between">
-                <span className="text-gray-500">
-                  Items ({cart.item_count})
-                </span>
-                <span>₹{cart.subtotal.toLocaleString("en-IN")}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-gray-500">Shipping</span>
-                <span className={cart.subtotal >= 999 ? "text-green-600" : ""}>
-                  {cart.subtotal >= 999 ? "FREE" : "₹99"}
-                </span>
-              </div>
-            </div>
-            <div className="border-t pt-3">
-              <div className="flex justify-between font-bold text-lg">
-                <span>Total</span>
-                <span className="text-brand-700">
-                  ₹
-                  {(
-                    cart.subtotal + (cart.subtotal >= 999 ? 0 : 99)
-                  ).toLocaleString("en-IN")}
-                </span>
-              </div>
-            </div>
+          <div className="card p-5 sticky top-24">
+            <h3 className="font-bold text-gray-800 mb-3">Order Summary</h3>
+            <OrderSummary subtotal={cart.subtotal} itemCount={cart.item_count} />
           </div>
         </div>
       </div>

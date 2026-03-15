@@ -95,60 +95,26 @@ async def intent_detection(state: ShoppingState) -> dict:
 
 # ── Agent Nodes ────────────────────────────────────────────────────────────────
 
-async def shopping_node(state: ShoppingState) -> dict:
-    """Run the shopping agent on the current conversation."""
-    agent = create_shopping_agent()
-    result = await agent.invoke(
-        messages=state["messages"],
-        user_context=state.get("user_context", {}),
-    )
-    return {
-        "messages": [AIMessage(content=result["response"])],
-        "tool_calls": state.get("tool_calls", []) + result.get("tool_calls", []),
-        "final_response": result["response"],
-    }
+def make_node(agent_factory):
+    """Build a workflow node function from an agent factory."""
+    async def _node(state: ShoppingState) -> dict:
+        agent = agent_factory()
+        result = await agent.invoke(
+            messages=state["messages"],
+            user_context=state.get("user_context", {}),
+        )
+        return {
+            "messages": [AIMessage(content=result["response"])],
+            "tool_calls": state.get("tool_calls", []) + result.get("tool_calls", []),
+            "final_response": result["response"],
+        }
+    return _node
 
 
-async def pricing_node(state: ShoppingState) -> dict:
-    """Run the pricing agent."""
-    agent = create_pricing_agent()
-    result = await agent.invoke(
-        messages=state["messages"],
-        user_context=state.get("user_context", {}),
-    )
-    return {
-        "messages": [AIMessage(content=result["response"])],
-        "tool_calls": state.get("tool_calls", []) + result.get("tool_calls", []),
-        "final_response": result["response"],
-    }
-
-
-async def support_node(state: ShoppingState) -> dict:
-    """Run the customer support agent."""
-    agent = create_support_agent()
-    result = await agent.invoke(
-        messages=state["messages"],
-        user_context=state.get("user_context", {}),
-    )
-    return {
-        "messages": [AIMessage(content=result["response"])],
-        "tool_calls": state.get("tool_calls", []) + result.get("tool_calls", []),
-        "final_response": result["response"],
-    }
-
-
-async def inventory_node(state: ShoppingState) -> dict:
-    """Run the inventory agent."""
-    agent = create_inventory_agent()
-    result = await agent.invoke(
-        messages=state["messages"],
-        user_context=state.get("user_context", {}),
-    )
-    return {
-        "messages": [AIMessage(content=result["response"])],
-        "tool_calls": state.get("tool_calls", []) + result.get("tool_calls", []),
-        "final_response": result["response"],
-    }
+shopping_node = make_node(create_shopping_agent)
+pricing_node = make_node(create_pricing_agent)
+support_node = make_node(create_support_agent)
+inventory_node = make_node(create_inventory_agent)
 
 
 async def general_node(state: ShoppingState) -> dict:

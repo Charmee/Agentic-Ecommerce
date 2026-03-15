@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { Package, ChevronRight, Clock, CheckCircle, Truck, XCircle } from "lucide-react";
 import { fetchOrders, fetchOrder, Order } from "@/lib/api";
+import { formatPrice } from "@/lib/utils";
+import LoadingSkeleton from "@/components/LoadingSkeleton";
+import EmptyState from "@/components/EmptyState";
 
 const STATUS_CONFIG: Record<
   string,
@@ -42,10 +45,8 @@ export default function OrdersPage() {
 
   if (loading) {
     return (
-      <div className="max-w-3xl mx-auto px-4 py-12 animate-pulse space-y-4">
-        {[1, 2, 3].map((i) => (
-          <div key={i} className="bg-white rounded-2xl h-24 border border-purple-50" />
-        ))}
+      <div className="max-w-3xl mx-auto px-4 py-12">
+        <LoadingSkeleton rows={3} />
       </div>
     );
   }
@@ -58,13 +59,11 @@ export default function OrdersPage() {
       </h1>
 
       {orders.length === 0 ? (
-        <div className="text-center py-16 bg-white rounded-2xl border border-purple-50">
-          <Package className="w-16 h-16 text-gray-100 mx-auto mb-3" />
-          <p className="text-gray-400 font-medium">No orders yet</p>
-          <p className="text-gray-300 text-sm">
-            Place an order and it will appear here
-          </p>
-        </div>
+        <EmptyState
+          icon={<Package className="w-16 h-16 text-gray-100" />}
+          message="No orders yet"
+          subMessage="Place an order and it will appear here"
+        />
       ) : (
         <div className="space-y-4">
           {orders.map((order) => {
@@ -95,7 +94,7 @@ export default function OrdersPage() {
                       {order.item_count} item{(order.item_count || 0) > 1 ? "s" : ""}
                     </p>
                     <p className="font-bold text-gray-900">
-                      ₹{order.total.toLocaleString("en-IN")}
+                      ₹{formatPrice(order.total)}
                     </p>
                   </div>
                   <button
@@ -173,7 +172,7 @@ export default function OrdersPage() {
                         <span className="text-gray-600">
                           {item.name} × {item.quantity}
                         </span>
-                        <span>₹{item.price.toLocaleString("en-IN")}</span>
+                        <span>₹{formatPrice(item.price)}</span>
                       </div>
                     ))}
                   </div>

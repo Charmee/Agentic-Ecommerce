@@ -15,6 +15,7 @@ from sqlalchemy.orm import selectinload
 
 from backend.database.database import AsyncSessionLocal
 from backend.database.models import Cart, CartItem, Inventory, Product
+from backend.tools.helpers import error_response, success_response
 
 
 async def _get_or_create_cart(db, user_id: int) -> Cart:
@@ -57,14 +58,11 @@ async def add_to_cart(product_id: int, user_id: int, quantity: int = 1) -> str:
         product = result.scalar_one_or_none()
 
         if not product:
-            return json.dumps({"success": False, "message": f"Product ID {product_id} not found."})
+            return error_response(f"Product ID {product_id} not found.")
 
         avail = product.inventory.available_quantity if product.inventory else 0
         if avail < quantity:
-            return json.dumps({
-                "success": False,
-                "message": f"Only {avail} units of '{product.name}' available.",
-            })
+            return error_response(f"Only {avail} units of '{product.name}' available.")
 
         cart = await _get_or_create_cart(db, user_id)
 
@@ -84,14 +82,10 @@ async def add_to_cart(product_id: int, user_id: int, quantity: int = 1) -> str:
 
         await db.commit()
 
-    return json.dumps({
-        "success": True,
-        "action": action,
-        "product": product.name,
-        "quantity_added": quantity,
-        "unit_price": float(product.price),
-        "message": f"✅ '{product.name}' {action} to your cart.",
-    })
+    return success_response(
+        {"action": action, "product": product.name, "quantity_added": quantity, "unit_price": float(product.price)},
+        msg=f"✅ '{product.name}' {action} to your cart.",
+    )
 
 
 @tool
@@ -113,7 +107,7 @@ async def remove_from_cart(product_id: int, user_id: int) -> str:
         cart = result.scalar_one_or_none()
 
         if not cart:
-            return json.dumps({"success": False, "message": "Cart not found."})
+            return error_response("Cart not found.")
 
         stmt2 = select(CartItem).where(
             CartItem.cart_id == cart.id, CartItem.product_id == product_id
@@ -122,12 +116,12 @@ async def remove_from_cart(product_id: int, user_id: int) -> str:
         item = result2.scalar_one_or_none()
 
         if not item:
-            return json.dumps({"success": False, "message": "Item not in cart."})
+            return error_response("Item not in cart.")
 
         await db.delete(item)
         await db.commit()
 
-    return json.dumps({"success": True, "message": "Item removed from cart."})
+    return success_response({}, "Item removed from cart.")
 
 
 @tool
@@ -207,14 +201,11 @@ async def update_cart_quantity(product_id: int, user_id: int, quantity: int) -> 
         product = result.scalar_one_or_none()
 
         if not product:
-            return json.dumps({"success": False, "message": "Product not found."})
+            return error_response("Product not found.")
 
         avail = product.inventory.available_quantity if product.inventory else 0
         if avail < quantity:
-            return json.dumps({
-                "success": False,
-                "message": f"Only {avail} units available.",
-            })
+            return error_response(f"Only {avail} units available.")
 
         stmt2 = (
             select(Cart)
@@ -225,7 +216,7 @@ async def update_cart_quantity(product_id: int, user_id: int, quantity: int) -> 
         cart = result2.scalar_one_or_none()
 
         if not cart:
-            return json.dumps({"success": False, "message": "Cart not found."})
+            return error_response("Cart not found.")
 
         stmt3 = select(CartItem).where(
             CartItem.cart_id == cart.id, CartItem.product_id == product_id
@@ -240,4 +231,4 @@ async def update_cart_quantity(product_id: int, user_id: int, quantity: int) -> 
 
         await db.commit()
 
-    return json.dumps({"success": True, "message": f"Quantity updated to {quantity}."})
+    return success_response({}, f"Quantity updated to {quantity}.")

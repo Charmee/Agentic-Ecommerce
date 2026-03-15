@@ -2,6 +2,15 @@
 @tailwind components;
 @tailwind utilities;
 
+@layer components {
+  .card {
+    @apply bg-white rounded-2xl border border-purple-50 shadow-sm;
+  }
+  .btn-primary {
+    @apply bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl transition-colors;
+  }
+}
+
 :root {
   --foreground-rgb: 15, 15, 20;
   --background-start-rgb: 248, 245, 255;

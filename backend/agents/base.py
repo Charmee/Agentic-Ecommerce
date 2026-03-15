@@ -133,3 +133,8 @@ class AgentBase:
             "messages": full_history[1:],
             "tool_calls": tool_calls_made,
         }
+
+
+def create_agent(name: str, tools: list[BaseTool], system_prompt: str) -> AgentBase:
+    """Generic factory: create a configured agent with the given tools and prompt."""
+    return AgentBase(llm=build_llm(), tools=tools, system_prompt=system_prompt, name=name)

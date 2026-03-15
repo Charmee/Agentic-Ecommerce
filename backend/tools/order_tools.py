@@ -16,6 +16,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from backend.database.database import AsyncSessionLocal
+from backend.tools.helpers import error_response
 from backend.database.models import (
     Cart,
     CartItem,
@@ -61,7 +62,7 @@ async def checkout(user_id: int, shipping_address: Optional[str] = None) -> str:
         cart = result.scalar_one_or_none()
 
         if not cart or not cart.items:
-            return json.dumps({"success": False, "message": "Your cart is empty."})
+            return error_response("Your cart is empty.")
 
         # Fetch user address if not provided
         if not shipping_address:
@@ -82,13 +83,10 @@ async def checkout(user_id: int, shipping_address: Optional[str] = None) -> str:
 
             avail = (inv.quantity - inv.reserved_quantity) if inv else 0
             if avail < ci.quantity:
-                return json.dumps({
-                    "success": False,
-                    "message": (
-                        f"Insufficient stock for '{ci.product.name}'. "
-                        f"Available: {avail}, Requested: {ci.quantity}"
-                    ),
-                })
+                return error_response(
+                    f"Insufficient stock for '{ci.product.name}'. "
+                    f"Available: {avail}, Requested: {ci.quantity}"
+                )
 
             line_total = ci.product.price * ci.quantity
             total += line_total

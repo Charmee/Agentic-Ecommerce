@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Search, SlidersHorizontal, X } from "lucide-react";
 import ChatInterface from "@/components/ChatInterface";
 import ProductCard from "@/components/ProductCard";
+import EmptyState from "@/components/EmptyState";
 import { fetchProducts, Product } from "@/lib/api";
 
 export default function HomePage() {
@@ -130,11 +131,8 @@ export default function HomePage() {
           {/* Product Grid */}
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-              {[...Array(6)].map((_, i) => (
-                <div
-                  key={i}
-                  className="bg-white rounded-2xl h-64 animate-pulse border border-purple-50"
-                >
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="card h-64 animate-pulse">
                   <div className="h-48 bg-gray-100 rounded-t-2xl" />
                   <div className="p-4 space-y-2">
                     <div className="h-3 bg-gray-100 rounded w-3/4" />
@@ -154,11 +152,11 @@ export default function HomePage() {
               ))}
             </div>
           ) : (
-            <div className="text-center py-16 bg-white rounded-2xl border border-purple-50">
-              <Search className="w-12 h-12 text-gray-200 mx-auto mb-3" />
-              <p className="text-gray-400 font-medium">No products found</p>
-              <p className="text-gray-300 text-sm">Try a different search or clear filters</p>
-            </div>
+            <EmptyState
+              icon={<Search className="w-12 h-12 text-gray-200" />}
+              message="No products found"
+              subMessage="Try a different search or clear filters"
+            />
           )}
         </div>
       </div>

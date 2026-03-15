@@ -174,10 +174,11 @@ export default function ChatInterface() {
 
               {/* Intent badge + tool calls */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs text-gray-400">
+                <span className="text-xs text-gray-400" suppressHydrationWarning>
                   {msg.timestamp.toLocaleTimeString([], {
                     hour: "2-digit",
                     minute: "2-digit",
+                    hour12: false,
                   })}
                 </span>
                 {msg.intent && msg.intent !== "general" && (

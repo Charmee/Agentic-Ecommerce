@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { ShoppingCart, Star, Zap, Check } from "lucide-react";
 import { addToCart, Product } from "@/lib/api";
+import { formatPrice } from "@/lib/utils";
 
 interface ProductCardProps {
   product: Product;
@@ -106,11 +107,11 @@ export default function ProductCard({ product, onAddedToCart }: ProductCardProps
         {/* Price */}
         <div className="flex items-center gap-2 mb-3">
           <span className="text-xl font-bold text-gray-900">
-            ₹{product.price.toLocaleString("en-IN")}
+            ₹{formatPrice(product.price)}
           </span>
           {product.original_price && (
             <span className="text-sm text-gray-400 line-through">
-              ₹{product.original_price.toLocaleString("en-IN")}
+              ₹{formatPrice(product.original_price)}
             </span>
           )}
         </div>
@@ -118,7 +119,7 @@ export default function ProductCard({ product, onAddedToCart }: ProductCardProps
         {savings > 0 && (
           <div className="flex items-center gap-1 text-green-600 text-xs font-medium mb-3">
             <Zap className="w-3 h-3" />
-            Save ₹{savings.toLocaleString("en-IN")}
+            Save ₹{formatPrice(savings)}
           </div>
         )}
 

@@ -11,7 +11,7 @@ from langchain_core.tools import tool
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from backend.agents.base import AgentBase, build_llm
+from backend.agents.base import AgentBase, create_agent
 from backend.database.database import AsyncSessionLocal
 from backend.database.models import Inventory, Product
 
@@ -108,11 +108,4 @@ async def get_restock_suggestions() -> str:
 
 def create_inventory_agent() -> AgentBase:
     """Factory: create a configured inventory agent."""
-    llm = build_llm()
-    tools = [check_stock_levels, get_restock_suggestions]
-    return AgentBase(
-        llm=llm,
-        tools=tools,
-        system_prompt=SYSTEM_PROMPT,
-        name="inventory_agent",
-    )
+    return create_agent("inventory_agent", [check_stock_levels, get_restock_suggestions], SYSTEM_PROMPT)

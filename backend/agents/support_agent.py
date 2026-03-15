@@ -4,7 +4,7 @@ Customer Support Agent – handles order tracking, returns, and FAQs.
 
 from __future__ import annotations
 
-from backend.agents.base import AgentBase, build_llm
+from backend.agents.base import AgentBase, create_agent
 from backend.tools.order_tools import get_user_orders, track_order
 
 SYSTEM_PROMPT = """You are a helpful customer support agent for an Indian e-commerce platform.
@@ -28,11 +28,4 @@ Be empathetic, clear, and solution-focused. Always provide next steps.
 
 def create_support_agent() -> AgentBase:
     """Factory: create a configured customer support agent."""
-    llm = build_llm()
-    tools = [track_order, get_user_orders]
-    return AgentBase(
-        llm=llm,
-        tools=tools,
-        system_prompt=SYSTEM_PROMPT,
-        name="support_agent",
-    )
+    return create_agent("support_agent", [track_order, get_user_orders], SYSTEM_PROMPT)

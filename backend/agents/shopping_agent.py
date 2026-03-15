@@ -16,7 +16,7 @@ from __future__ import annotations
 from langchain_core.messages import SystemMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
-from backend.agents.base import AgentBase, build_llm
+from backend.agents.base import AgentBase, create_agent
 from backend.tools.cart_tools import (
     add_to_cart,
     remove_from_cart,
@@ -59,19 +59,7 @@ Format prices in Indian style: ₹89,999 not 89999.
 
 def create_shopping_agent() -> AgentBase:
     """Factory: create a configured shopping agent."""
-    llm = build_llm()
-    tools = [
-        search_products,
-        get_product_details,
-        compare_products,
-        add_to_cart,
-        remove_from_cart,
-        update_cart_quantity,
-        view_cart,
-    ]
-    return AgentBase(
-        llm=llm,
-        tools=tools,
-        system_prompt=SYSTEM_PROMPT,
-        name="shopping_agent",
-    )
+    return create_agent("shopping_agent", [
+        search_products, get_product_details, compare_products,
+        add_to_cart, remove_from_cart, update_cart_quantity, view_cart,
+    ], SYSTEM_PROMPT)
