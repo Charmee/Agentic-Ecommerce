@@ -4,6 +4,25 @@ A production-quality, portfolio-level AI e-commerce platform featuring **multi-a
 
 ---
 
+## What You Can Do
+
+| As a **shopper** | As a **developer / portfolio reviewer** |
+|------------------|----------------------------------------|
+| Sign up or log in with a demo account | Explore a full-stack AI system end-to-end |
+| Chat in plain English to find products | See LangGraph multi-agent orchestration in action |
+| Filter by category (8 types), brand, and max price | Inspect typed FastAPI endpoints and SQLAlchemy async models |
+| Get a personalised "Top picks for you" row on the homepage | Run semantic vector search backed by Qdrant + BAAI embeddings |
+| View product details, ratings, tags, and images | Review Redis-backed session persistence with graceful fallback |
+| Add items to your cart and adjust quantities | Examine demand forecasting and smart reorder logic |
+| Checkout and receive an order number | Walk through the LangGraph intent-routing workflow |
+| Track any order with a live timestamped milestone timeline | Swap LLM providers via a single env variable (OpenAI ↔ Anthropic) |
+| Get AI recommendations based on purchase history | Spin up the entire stack with one `docker compose up` command |
+| Ask the AI to compare products side-by-side | |
+| Get EMI breakdowns and best-deal suggestions from the Pricing Agent | |
+| Ask about return/refund policy via the Support Agent | |
+
+---
+
 ## Architecture Overview
 
 ```mermaid
@@ -219,9 +238,17 @@ python -m backend.database.seed_products
 
 This will:
 - Create all PostgreSQL tables
-- Insert 13+ sample products across 5 categories
+- Insert 13+ sample products across 8 categories (Laptops, Smartphones, Audio, Keyboards, Monitors, Mice, Tablets, Cameras)
+- Create two demo accounts (see below)
 - Download BAAI/bge-small-en-v1.5 embedding model (~130MB, one-time)
 - Index all products in Qdrant for semantic search
+
+**Demo accounts** (created by the seed script):
+
+| Email | Password | Role |
+|-------|----------|------|
+| `demo@example.com` | `demo1234` | User |
+| `admin@example.com` | `admin1234` | Admin |
 
 ### Step 5 – Start Backend
 
@@ -330,12 +357,13 @@ User: "What's the best deal today?"
 
 ## Advanced Features
 
+- **Recommendations UI**: A "Top picks for you" / "You might like" horizontal scroll row is shown on the homepage below the product grid, powered by `GET /api/recommendations`
 - **Purchase-history recommendations**: Surfaces products from categories/brands a user has previously bought; falls back to top-rated for new users
 - **Frequently bought together**: Co-purchase analysis from `order_items` — "customers also bought"
 - **Demand forecasting**: 30-day rolling daily velocity per product, days-of-stock-remaining projection, and risk classification (CRITICAL / HIGH / MEDIUM / LOW)
 - **Smart reorder suggestions**: Demand-aware reorder quantities sorted by urgency score, replacing the simple threshold-only approach
-- **Persistent sessions**: Conversation history stored in Redis (24-hour TTL, 20-turn window) with transparent in-memory fallback when Redis is unavailable
-- **Timestamped order tracking**: Each tracking milestone (placed → confirmed → packed → shipped → delivered) carries a derived timestamp instead of a plain string
+- **Persistent sessions**: Conversation history stored in Redis (24-hour TTL, 20-turn window) with transparent in-memory fallback (capped at 500 sessions) when Redis is unavailable
+- **Timestamped order tracking**: Each tracking milestone (placed → confirmed → packed → shipped → delivered) carries a derived timestamp and completed flag; the UI renders each step with its timestamp and colour-codes pending vs completed milestones
 - **Multi-agent routing**: LangGraph routes each query to the most capable agent
 - **Semantic search**: BAAI/bge-small-en-v1.5 embeddings with Qdrant cosine similarity
 - **Price filtering**: Vector search filters combined with metadata (min/max price, brand)
