@@ -6,38 +6,28 @@ A production-quality, portfolio-level AI e-commerce platform featuring **multi-a
 
 ## Architecture Overview
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                     Next.js Frontend                         │
-│   Chat Interface │ Product Grid │ Cart │ Checkout │ Orders  │
-└──────────────────────────┬──────────────────────────────────┘
-                           │ HTTP
-┌──────────────────────────▼──────────────────────────────────┐
-│                    FastAPI Backend                            │
-│                                                              │
-│  ┌─────────────── LangGraph Workflow ──────────────────┐    │
-│  │                                                      │    │
-│  │  START → Intent Detection → Route                    │    │
-│  │                              ├─ Shopping Agent       │    │
-│  │                              ├─ Pricing Agent        │    │
-│  │                              ├─ Support Agent        │    │
-│  │                              └─ Inventory Agent      │    │
-│  │                                      ↓               │    │
-│  │                                    END               │    │
-│  └──────────────────────────────────────────────────────┘   │
-│                                                              │
-│  Tools: search_products │ compare │ cart │ checkout │ track  │
-└────────────┬──────────────────────────┬─────────────────────┘
-             │                          │
-    ┌────────▼──────┐          ┌────────▼──────┐
-    │  PostgreSQL   │          │    Qdrant      │
-    │  (main DB)    │          │  (vector DB)   │
-    └───────────────┘          └───────────────┘
-             │
-    ┌────────▼──────────────┐
-    │  BAAI/bge-small-en    │
-    │  (embedding model)    │
-    └───────────────────────┘
+```mermaid
+graph TD
+    FE["🖥️ Next.js Frontend\nChat · Products · Cart · Checkout · Orders"]
+    BE["⚙️ FastAPI Backend"]
+    LG["🔀 LangGraph Workflow\nIntent Detection → Route"]
+    SA["🛍️ Shopping Agent"]
+    PA["💰 Pricing Agent"]
+    SU["🎧 Support Agent"]
+    IA["📦 Inventory Agent"]
+    PG[("🐘 PostgreSQL\nMain Database")]
+    QD[("🔍 Qdrant\nVector Database")]
+    EM["🤖 BAAI/bge-small-en\nEmbedding Model"]
+
+    FE -->|HTTP| BE
+    BE --> LG
+    LG --> SA
+    LG --> PA
+    LG --> SU
+    LG --> IA
+    BE --> PG
+    BE --> QD
+    QD --> EM
 ```
 
 ## Tech Stack
@@ -80,14 +70,21 @@ A production-quality, portfolio-level AI e-commerce platform featuring **multi-a
 - Restock suggestions
 
 ### Intent Router (LangGraph)
-```
-User Message → Intent Detection (LLM classifier)
-                      ↓
-              shopping | pricing | support | inventory | general
-                      ↓
-              Specialized Agent (with tools)
-                      ↓
-              Final Response
+
+```mermaid
+flowchart TD
+    A["💬 User Message"] --> B["🧠 Intent Detection\nLLM Classifier"]
+    B --> C{Route}
+    C -->|shopping| D["🛍️ Shopping Agent"]
+    C -->|pricing| E["💰 Pricing Agent"]
+    C -->|support| F["🎧 Support Agent"]
+    C -->|inventory| G["📦 Inventory Agent"]
+    C -->|general| H["💡 General Response"]
+    D --> Z["✅ Final Response"]
+    E --> Z
+    F --> Z
+    G --> Z
+    H --> Z
 ```
 
 ---
