@@ -1,0 +1,169 @@
+/**
+ * API client for the FastAPI backend.
+ * All functions return typed responses.
+ */
+
+import axios from "axios";
+
+const BASE_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api";
+
+const api = axios.create({
+  baseURL: BASE_URL,
+  headers: { "Content-Type": "application/json" },
+  timeout: 60_000, // LLM calls can be slow
+});
+
+// ── Types ──────────────────────────────────────────────────────────────────────
+
+export interface Product {
+  id: number;
+  name: string;
+  slug: string;
+  brand: string;
+  price: number;
+  original_price: number | null;
+  discount_percent: number;
+  rating: number;
+  review_count: number;
+  in_stock: boolean;
+  image_url: string | null;
+  category: string | null;
+  tags: string[];
+  description?: string;
+  features?: Record<string, string>;
+  specifications?: Record<string, string>;
+  stock_qty?: number;
+}
+
+export interface CartItem {
+  cart_item_id: number;
+  product_id: number;
+  name: string;
+  brand: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+  image_url: string | null;
+}
+
+export interface Cart {
+  items: CartItem[];
+  item_count: number;
+  subtotal: number;
+  subtotal_display: string;
+  message?: string;
+}
+
+export interface ChatResponse {
+  response: string;
+  intent: string;
+  tool_calls: Array<{ tool: string; args: Record<string, unknown> }>;
+  session_id: string;
+}
+
+export interface Order {
+  order_id: number;
+  order_number: string;
+  status: string;
+  total: number;
+  item_count?: number;
+  placed_at?: string;
+  items?: Array<{ name: string; quantity: number; price: number }>;
+  shipping_address?: string;
+  estimated_delivery?: string;
+  timeline?: string[];
+}
+
+// ── Chat ───────────────────────────────────────────────────────────────────────
+
+export async function sendChatMessage(
+  message: string,
+  sessionId: string,
+  userId = 1
+): Promise<ChatResponse> {
+  const { data } = await api.post<ChatResponse>("/chat", {
+    message,
+    session_id: sessionId,
+    user_id: userId,
+  });
+  return data;
+}
+
+// ── Products ───────────────────────────────────────────────────────────────────
+
+export async function fetchProducts(params?: {
+  q?: string;
+  category?: string;
+  brand?: string;
+  min_price?: number;
+  max_price?: number;
+  limit?: number;
+}): Promise<{ products: Product[]; count: number }> {
+  const { data } = await api.get("/products", { params });
+  return data;
+}
+
+export async function fetchProduct(id: number): Promise<Product> {
+  const { data } = await api.get<Product>(`/products/${id}`);
+  return data;
+}
+
+// ── Cart ───────────────────────────────────────────────────────────────────────
+
+export async function fetchCart(userId = 1): Promise<Cart> {
+  const { data } = await api.get<Cart>("/cart", { params: { user_id: userId } });
+  return data;
+}
+
+export async function addToCart(
+  productId: number,
+  quantity = 1,
+  userId = 1
+): Promise<{ success: boolean; message: string }> {
+  const { data } = await api.post("/cart/add", {
+    product_id: productId,
+    user_id: userId,
+    quantity,
+  });
+  return data;
+}
+
+export async function removeFromCart(
+  productId: number,
+  userId = 1
+): Promise<{ success: boolean; message: string }> {
+  const { data } = await api.delete(`/cart/${productId}`, {
+    params: { user_id: userId },
+  });
+  return data;
+}
+
+// ── Checkout ───────────────────────────────────────────────────────────────────
+
+export async function checkoutCart(
+  userId = 1,
+  shippingAddress?: string
+): Promise<Order & { success: boolean; message: string }> {
+  const { data } = await api.post("/checkout", {
+    user_id: userId,
+    shipping_address: shippingAddress,
+  });
+  return data;
+}
+
+// ── Orders ─────────────────────────────────────────────────────────────────────
+
+export async function fetchOrders(userId = 1): Promise<{ orders: Order[]; count: number }> {
+  const { data } = await api.get("/orders", { params: { user_id: userId } });
+  return data;
+}
+
+export async function fetchOrder(
+  orderIdentifier: string,
+  userId = 1
+): Promise<Order & { found: boolean }> {
+  const { data } = await api.get(`/orders/${orderIdentifier}`, {
+    params: { user_id: userId },
+  });
+  return data;
+}

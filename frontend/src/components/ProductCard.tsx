@@ -1,0 +1,168 @@
+"use client";
+
+import Image from "next/image";
+import { useState } from "react";
+import { ShoppingCart, Star, Zap, Check } from "lucide-react";
+import { addToCart, Product } from "@/lib/api";
+
+interface ProductCardProps {
+  product: Product;
+  onAddedToCart?: () => void;
+}
+
+export default function ProductCard({ product, onAddedToCart }: ProductCardProps) {
+  const [loading, setLoading] = useState(false);
+  const [added, setAdded] = useState(false);
+
+  const handleAddToCart = async () => {
+    setLoading(true);
+    try {
+      await addToCart(product.id);
+      setAdded(true);
+      onAddedToCart?.();
+      setTimeout(() => setAdded(false), 2000);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const savings = product.original_price
+    ? product.original_price - product.price
+    : 0;
+
+  return (
+    <div className="bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group border border-purple-50 hover:border-brand-200 animate-fade-in">
+      {/* Image */}
+      <div className="relative h-48 bg-gradient-to-br from-gray-50 to-purple-50 overflow-hidden">
+        {product.image_url ? (
+          <Image
+            src={product.image_url}
+            alt={product.name}
+            fill
+            className="object-cover group-hover:scale-105 transition-transform duration-500"
+            sizes="(max-width: 768px) 100vw, 33vw"
+          />
+        ) : (
+          <div className="flex items-center justify-center h-full">
+            <ShoppingCart className="w-16 h-16 text-brand-200" />
+          </div>
+        )}
+
+        {/* Discount badge */}
+        {product.discount_percent > 0 && (
+          <div className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
+            -{product.discount_percent}%
+          </div>
+        )}
+
+        {/* Out of stock overlay */}
+        {!product.in_stock && (
+          <div className="absolute inset-0 bg-black/40 flex items-center justify-center">
+            <span className="text-white font-bold text-sm bg-black/60 px-3 py-1 rounded-full">
+              Out of Stock
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Content */}
+      <div className="p-4">
+        {/* Brand + Category */}
+        <div className="flex items-center justify-between mb-1">
+          <span className="text-xs font-semibold text-brand-600 uppercase tracking-wider">
+            {product.brand}
+          </span>
+          {product.category && (
+            <span className="text-xs text-gray-400">{product.category}</span>
+          )}
+        </div>
+
+        {/* Name */}
+        <h3 className="font-semibold text-gray-800 text-sm leading-tight mb-2 line-clamp-2">
+          {product.name}
+        </h3>
+
+        {/* Rating */}
+        <div className="flex items-center gap-1.5 mb-3">
+          <div className="flex">
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Star
+                key={star}
+                className={`w-3.5 h-3.5 ${
+                  star <= Math.round(product.rating)
+                    ? "text-amber-400 fill-amber-400"
+                    : "text-gray-200 fill-gray-200"
+                }`}
+              />
+            ))}
+          </div>
+          <span className="text-xs text-gray-500">
+            {product.rating.toFixed(1)} ({product.review_count.toLocaleString()})
+          </span>
+        </div>
+
+        {/* Price */}
+        <div className="flex items-center gap-2 mb-3">
+          <span className="text-xl font-bold text-gray-900">
+            ₹{product.price.toLocaleString("en-IN")}
+          </span>
+          {product.original_price && (
+            <span className="text-sm text-gray-400 line-through">
+              ₹{product.original_price.toLocaleString("en-IN")}
+            </span>
+          )}
+        </div>
+
+        {savings > 0 && (
+          <div className="flex items-center gap-1 text-green-600 text-xs font-medium mb-3">
+            <Zap className="w-3 h-3" />
+            Save ₹{savings.toLocaleString("en-IN")}
+          </div>
+        )}
+
+        {/* Tags */}
+        {product.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1 mb-3">
+            {product.tags.slice(0, 3).map((tag) => (
+              <span
+                key={tag}
+                className="text-xs bg-brand-50 text-brand-700 px-2 py-0.5 rounded-full"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Add to Cart */}
+        <button
+          onClick={handleAddToCart}
+          disabled={loading || !product.in_stock || added}
+          className={`w-full flex items-center justify-center gap-2 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 ${
+            added
+              ? "bg-green-500 text-white"
+              : product.in_stock
+              ? "bg-brand-600 hover:bg-brand-700 text-white shadow-md hover:shadow-lg active:scale-95"
+              : "bg-gray-100 text-gray-400 cursor-not-allowed"
+          }`}
+        >
+          {added ? (
+            <>
+              <Check className="w-4 h-4" />
+              Added!
+            </>
+          ) : loading ? (
+            <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+          ) : (
+            <>
+              <ShoppingCart className="w-4 h-4" />
+              Add to Cart
+            </>
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}

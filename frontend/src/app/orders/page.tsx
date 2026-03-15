@@ -1,0 +1,194 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Package, ChevronRight, Clock, CheckCircle, Truck, XCircle } from "lucide-react";
+import { fetchOrders, fetchOrder, Order } from "@/lib/api";
+
+const STATUS_CONFIG: Record<
+  string,
+  { icon: React.ReactNode; color: string; bg: string }
+> = {
+  pending:    { icon: <Clock className="w-4 h-4" />,       color: "text-amber-600",  bg: "bg-amber-50" },
+  confirmed:  { icon: <CheckCircle className="w-4 h-4" />, color: "text-blue-600",   bg: "bg-blue-50" },
+  processing: { icon: <Package className="w-4 h-4" />,     color: "text-purple-600", bg: "bg-purple-50" },
+  shipped:    { icon: <Truck className="w-4 h-4" />,       color: "text-green-600",  bg: "bg-green-50" },
+  delivered:  { icon: <CheckCircle className="w-4 h-4" />, color: "text-green-700",  bg: "bg-green-100" },
+  cancelled:  { icon: <XCircle className="w-4 h-4" />,     color: "text-red-600",    bg: "bg-red-50" },
+};
+
+export default function OrdersPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [selectedOrder, setSelectedOrder] = useState<
+    (Order & { found: boolean; timeline?: string[] }) | null
+  >(null);
+  const [loading, setLoading] = useState(true);
+  const [trackLoading, setTrackLoading] = useState(false);
+
+  useEffect(() => {
+    fetchOrders()
+      .then((data) => setOrders(data.orders))
+      .finally(() => setLoading(false));
+  }, []);
+
+  const handleTrack = async (order: Order) => {
+    setTrackLoading(true);
+    try {
+      const detail = await fetchOrder(order.order_number!, 1);
+      setSelectedOrder(detail);
+    } finally {
+      setTrackLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-12 animate-pulse space-y-4">
+        {[1, 2, 3].map((i) => (
+          <div key={i} className="bg-white rounded-2xl h-24 border border-purple-50" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+      <h1 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
+        <Package className="w-7 h-7 text-brand-600" />
+        My Orders
+      </h1>
+
+      {orders.length === 0 ? (
+        <div className="text-center py-16 bg-white rounded-2xl border border-purple-50">
+          <Package className="w-16 h-16 text-gray-100 mx-auto mb-3" />
+          <p className="text-gray-400 font-medium">No orders yet</p>
+          <p className="text-gray-300 text-sm">
+            Place an order and it will appear here
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {orders.map((order) => {
+            const sc = STATUS_CONFIG[order.status] || STATUS_CONFIG.pending;
+            return (
+              <div
+                key={order.order_id}
+                className="bg-white rounded-2xl border border-purple-50 shadow-sm p-5 animate-fade-in"
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div>
+                    <p className="font-bold text-gray-800 font-mono">
+                      {order.order_number}
+                    </p>
+                    <p className="text-xs text-gray-400">{order.placed_at}</p>
+                  </div>
+                  <div
+                    className={`flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-medium ${sc.bg} ${sc.color}`}
+                  >
+                    {sc.icon}
+                    {order.status}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-gray-500">
+                      {order.item_count} item{(order.item_count || 0) > 1 ? "s" : ""}
+                    </p>
+                    <p className="font-bold text-gray-900">
+                      ₹{order.total.toLocaleString("en-IN")}
+                    </p>
+                  </div>
+                  <button
+                    onClick={() => handleTrack(order)}
+                    className="flex items-center gap-1 text-brand-600 hover:text-brand-800 text-sm font-medium transition-colors"
+                  >
+                    {trackLoading ? (
+                      <span className="w-4 h-4 border-2 border-brand-300 border-t-brand-600 rounded-full animate-spin" />
+                    ) : (
+                      <>
+                        Track <ChevronRight className="w-4 h-4" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Order Detail Modal */}
+      {selectedOrder && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto animate-slide-up">
+            <div className="p-6">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-lg font-bold text-gray-800">
+                  Order Tracking
+                </h2>
+                <button
+                  onClick={() => setSelectedOrder(null)}
+                  className="p-2 hover:bg-gray-100 rounded-xl transition-colors text-gray-400"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div className="bg-gray-50 rounded-xl p-3 mb-4">
+                <p className="font-mono font-bold text-brand-700">
+                  {selectedOrder.order_number}
+                </p>
+              </div>
+
+              {/* Timeline */}
+              {selectedOrder.timeline && selectedOrder.timeline.length > 0 && (
+                <div className="mb-4">
+                  <p className="text-sm font-semibold text-gray-600 mb-2">
+                    Status Timeline
+                  </p>
+                  <div className="space-y-2">
+                    {selectedOrder.timeline.map((step, i) => (
+                      <div key={i} className="flex items-center gap-2">
+                        <div
+                          className={`w-2 h-2 rounded-full ${
+                            i === (selectedOrder.timeline?.length || 0) - 1
+                              ? "bg-brand-600"
+                              : "bg-green-400"
+                          }`}
+                        />
+                        <span className="text-sm text-gray-600">{step}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Items */}
+              {selectedOrder.items && selectedOrder.items.length > 0 && (
+                <div>
+                  <p className="text-sm font-semibold text-gray-600 mb-2">Items</p>
+                  <div className="space-y-1">
+                    {selectedOrder.items.map((item, i) => (
+                      <div key={i} className="flex justify-between text-sm">
+                        <span className="text-gray-600">
+                          {item.name} × {item.quantity}
+                        </span>
+                        <span>₹{item.price.toLocaleString("en-IN")}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {selectedOrder.estimated_delivery && (
+                <div className="mt-4 bg-green-50 rounded-xl p-3 text-sm text-green-700">
+                  📦 Estimated delivery: {selectedOrder.estimated_delivery}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
