@@ -24,6 +24,7 @@ from backend.database.models import (
     Order,
     OrderItem,
     OrderStatus,
+    Product,
     User,
 )
 
@@ -57,7 +58,7 @@ async def checkout(user_id: int, shipping_address: Optional[str] = None) -> str:
             .where(Cart.user_id == user_id)
             .options(
                 selectinload(Cart.items).selectinload(CartItem.product).selectinload(
-                    lambda p: p.inventory
+                    Product.inventory
                 )
             )
         )

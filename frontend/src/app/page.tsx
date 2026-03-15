@@ -50,13 +50,25 @@ export default function HomePage() {
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Hero */}
-      <div className="text-center mb-10">
-        <h1 className="text-4xl sm:text-5xl font-extrabold mb-3">
-          <span className="bg-gradient-to-r from-brand-600 to-brand-800 bg-clip-text text-transparent">
+      <div className="relative text-center mb-12 py-8">
+        {/* Decorative orbs */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none -z-10">
+          <div className="absolute top-0 left-1/4 w-64 h-64 bg-brand-200/20 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 right-1/4 w-48 h-48 bg-brand-300/15 rounded-full blur-2xl" />
+        </div>
+        {/* Eyebrow badge */}
+        <div className="inline-flex items-center gap-2 bg-brand-50 border border-brand-200/60
+                        text-brand-700 text-xs font-semibold px-4 py-1.5 rounded-full mb-5 shadow-sm">
+          <span className="w-1.5 h-1.5 bg-brand-500 rounded-full animate-pulse-slow" />
+          Powered by Multi-Agent AI
+        </div>
+        <h1 className="text-5xl sm:text-6xl font-extrabold mb-4 tracking-tight">
+          <span className="bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800
+                           bg-clip-text text-transparent drop-shadow-sm">
             AI-Powered Shopping
           </span>
         </h1>
-        <p className="text-gray-500 text-lg max-w-xl mx-auto">
+        <p className="text-gray-500/90 text-lg max-w-lg mx-auto leading-relaxed">
           Ask our AI anything. Find the perfect product, compare options, and shop smarter.
         </p>
       </div>
@@ -72,7 +84,7 @@ export default function HomePage() {
         {/* Products Column */}
         <div className="lg:col-span-3">
           {/* Search + Filters */}
-          <div className="bg-white rounded-2xl shadow-sm border border-purple-50 p-4 mb-6">
+          <div className="bg-white/90 backdrop-blur-sm rounded-2xl shadow-card border border-purple-100/70 p-4 mb-6 hover:shadow-card-hover transition-shadow">
             <form onSubmit={handleSearch} className="flex gap-2 mb-3">
               <div className="flex-1 relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
@@ -132,11 +144,13 @@ export default function HomePage() {
           {loading ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="card h-64 animate-pulse">
-                  <div className="h-48 bg-gray-100 rounded-t-2xl" />
+                <div key={i} className="card h-64 overflow-hidden relative">
+                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/60
+                                  to-transparent bg-[length:200%_100%] animate-shimmer" />
+                  <div className="h-48 bg-gradient-to-br from-gray-100 to-purple-50 rounded-t-2xl" />
                   <div className="p-4 space-y-2">
-                    <div className="h-3 bg-gray-100 rounded w-3/4" />
-                    <div className="h-3 bg-gray-100 rounded w-1/2" />
+                    <div className="h-3 bg-gray-100 rounded-full w-3/4" />
+                    <div className="h-3 bg-gray-100 rounded-full w-1/2" />
                   </div>
                 </div>
               ))}
@@ -153,7 +167,7 @@ export default function HomePage() {
             </div>
           ) : (
             <EmptyState
-              icon={<Search className="w-12 h-12 text-gray-200" />}
+              icon={<Search className="w-12 h-12 text-brand-300" />}
               message="No products found"
               subMessage="Try a different search or clear filters"
             />

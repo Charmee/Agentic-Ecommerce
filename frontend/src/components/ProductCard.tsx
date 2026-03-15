@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
-import { ShoppingCart, Star, Zap, Check } from "lucide-react";
+import { ShoppingCart, Star, Zap, Check, Heart } from "lucide-react";
 import { addToCart, Product } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
 
@@ -34,9 +34,9 @@ export default function ProductCard({ product, onAddedToCart }: ProductCardProps
     : 0;
 
   return (
-    <div className="bg-white rounded-2xl shadow-md hover:shadow-xl transition-all duration-300 overflow-hidden group border border-purple-50 hover:border-brand-200 animate-fade-in">
+    <div className="bg-white rounded-2xl shadow-card hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-300 overflow-hidden group border border-purple-50 hover:border-brand-200 animate-fade-in">
       {/* Image */}
-      <div className="relative h-48 bg-gradient-to-br from-gray-50 to-purple-50 overflow-hidden">
+      <div className="relative h-48 bg-gradient-to-br from-brand-50/40 to-purple-50/60 overflow-hidden">
         {product.image_url ? (
           <Image
             src={product.image_url}
@@ -53,10 +53,19 @@ export default function ProductCard({ product, onAddedToCart }: ProductCardProps
 
         {/* Discount badge */}
         {product.discount_percent > 0 && (
-          <div className="absolute top-3 left-3 bg-red-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow">
+          <div className="absolute top-3 left-3 bg-gradient-to-r from-red-500 to-rose-500 text-white text-xs font-bold px-2.5 py-1 rounded-full shadow-md">
             -{product.discount_percent}%
           </div>
         )}
+
+        {/* Wishlist button */}
+        <button className="absolute top-3 right-3 w-8 h-8 bg-white/90 backdrop-blur-sm
+                           rounded-full flex items-center justify-center shadow-md
+                           opacity-0 group-hover:opacity-100 transition-all duration-200
+                           hover:bg-brand-50 hover:scale-110 active:scale-95"
+                aria-label="Add to wishlist">
+          <Heart className="w-4 h-4 text-brand-400" />
+        </button>
 
         {/* Out of stock overlay */}
         {!product.in_stock && (
@@ -81,7 +90,7 @@ export default function ProductCard({ product, onAddedToCart }: ProductCardProps
         </div>
 
         {/* Name */}
-        <h3 className="font-semibold text-gray-800 text-sm leading-tight mb-2 line-clamp-2">
+        <h3 className="font-semibold text-gray-800 text-sm leading-tight mb-2 line-clamp-2 group-hover:text-brand-800 transition-colors duration-200">
           {product.name}
         </h3>
 
@@ -145,7 +154,7 @@ export default function ProductCard({ product, onAddedToCart }: ProductCardProps
             added
               ? "bg-green-500 text-white"
               : product.in_stock
-              ? "bg-brand-600 hover:bg-brand-700 text-white shadow-md hover:shadow-lg active:scale-95"
+              ? "bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white shadow-md hover:shadow-glow-sm active:scale-95"
               : "bg-gray-100 text-gray-400 cursor-not-allowed"
           }`}
         >

@@ -25,12 +25,14 @@ export default function OrdersPage() {
     (Order & { found: boolean; timeline?: string[] }) | null
   >(null);
   const [loading, setLoading] = useState(true);
+  const [fetchError, setFetchError] = useState<string | null>(null);
   const [trackLoading, setTrackLoading] = useState(false);
   const [trackError, setTrackError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchOrders()
       .then((data) => setOrders(data.orders))
+      .catch((err: any) => setFetchError(err?.message ?? "Failed to load orders."))
       .finally(() => setLoading(false));
   }, []);
 
@@ -57,6 +59,16 @@ export default function OrdersPage() {
     );
   }
 
+  if (fetchError) {
+    return (
+      <div className="max-w-3xl mx-auto px-4 py-12">
+        <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-sm text-red-600">
+          {fetchError}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
       <h1 className="text-2xl font-bold text-gray-800 mb-6 flex items-center gap-2">
@@ -66,7 +78,7 @@ export default function OrdersPage() {
 
       {orders.length === 0 ? (
         <EmptyState
-          icon={<Package className="w-16 h-16 text-gray-100" />}
+          icon={<Package className="w-16 h-16 text-brand-300" />}
           message="No orders yet"
           subMessage="Place an order and it will appear here"
         />
@@ -77,7 +89,7 @@ export default function OrdersPage() {
             return (
               <div
                 key={order.order_id}
-                className="bg-white rounded-2xl border border-purple-50 shadow-sm p-5 animate-fade-in"
+                className="bg-white rounded-2xl border border-purple-50 shadow-card hover:shadow-card-hover hover:border-brand-100 transition-all duration-200 p-5 animate-fade-in"
               >
                 <div className="flex items-center justify-between mb-3">
                   <div>
@@ -105,7 +117,7 @@ export default function OrdersPage() {
                   </div>
                   <button
                     onClick={() => handleTrack(order)}
-                    className="flex items-center gap-1 text-brand-600 hover:text-brand-800 text-sm font-medium transition-colors"
+                    className="flex items-center gap-1 text-brand-600 hover:text-brand-800 text-sm font-medium transition-colors px-3 py-1.5 rounded-lg hover:bg-brand-50"
                   >
                     {trackLoading ? (
                       <span className="w-4 h-4 border-2 border-brand-300 border-t-brand-600 rounded-full animate-spin" />
@@ -130,13 +142,16 @@ export default function OrdersPage() {
 
       {/* Order Detail Modal */}
       {selectedOrder && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto animate-slide-up">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
+          <div className="bg-white rounded-2xl w-full max-w-lg max-h-[80vh] overflow-y-auto animate-slide-up shadow-2xl ring-1 ring-purple-100/50">
             <div className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-bold text-gray-800">
-                  Order Tracking
-                </h2>
+              <div className="flex items-center justify-between pb-4 border-b border-purple-50 mb-4">
+                <div>
+                  <h2 className="text-lg font-bold text-gray-800">
+                    Order Tracking
+                  </h2>
+                  <p className="text-xs text-gray-400 mt-0.5">Real-time status updates</p>
+                </div>
                 <button
                   onClick={() => setSelectedOrder(null)}
                   className="p-2 hover:bg-gray-100 rounded-xl transition-colors text-gray-400"
@@ -157,19 +172,26 @@ export default function OrdersPage() {
                   <p className="text-sm font-semibold text-gray-600 mb-2">
                     Status Timeline
                   </p>
-                  <div className="space-y-2">
-                    {selectedOrder.timeline.map((step, i) => (
-                      <div key={i} className="flex items-center gap-2">
-                        <div
-                          className={`w-2 h-2 rounded-full ${
-                            i === (selectedOrder.timeline?.length || 0) - 1
-                              ? "bg-brand-600"
-                              : "bg-green-400"
-                          }`}
-                        />
-                        <span className="text-sm text-gray-600">{step}</span>
-                      </div>
-                    ))}
+                  <div>
+                    {selectedOrder.timeline.map((step, i) => {
+                      const len = selectedOrder.timeline?.length || 0;
+                      const isLast = i === len - 1;
+                      return (
+                        <div key={i} className="flex gap-3">
+                          <div className="flex flex-col items-center">
+                            <div className={`w-3 h-3 rounded-full mt-1 ring-2 z-10 ${
+                              isLast ? "bg-brand-600 ring-brand-200 shadow-glow-sm"
+                                     : "bg-green-400 ring-green-100"}`} />
+                            {!isLast && <div className="w-px flex-1 bg-gradient-to-b from-green-300 to-brand-200 my-0.5 min-h-[20px]" />}
+                          </div>
+                          <div className="pb-4">
+                            <span className={`text-sm ${isLast ? "text-gray-800 font-medium" : "text-gray-500"}`}>
+                              {step}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

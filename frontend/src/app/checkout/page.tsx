@@ -32,6 +32,7 @@ export default function CheckoutPage() {
     state: "Karnataka",
     pincode: "560034",
   });
+  const [addressError, setAddressError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchCart()
@@ -92,8 +93,8 @@ export default function CheckoutPage() {
   if (step === "success" && orderResult) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12">
-        <div className="bg-white rounded-2xl border border-green-100 shadow-lg p-8 text-center">
-          <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+        <div className="bg-white rounded-2xl border border-green-100 shadow-card-hover p-8 text-center">
+          <div className="w-20 h-20 bg-gradient-to-br from-green-100 to-green-50 rounded-full flex items-center justify-center mx-auto mb-4 ring-4 ring-green-100/60">
             <CheckCircle className="w-12 h-12 text-green-500" />
           </div>
           <h1 className="text-2xl font-bold text-gray-800 mb-2">
@@ -157,32 +158,39 @@ export default function CheckoutPage() {
       </div>
 
       {/* Steps */}
-      <div className="flex items-center gap-2 mb-8">
-        {(["address", "payment", "confirm"] as CheckoutStep[]).map((s, i) => (
-          <div key={s} className="flex items-center gap-2">
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold ${
-                step === s
-                  ? "bg-brand-600 text-white"
-                  : ["address", "payment", "confirm"].indexOf(step) >
-                    ["address", "payment", "confirm"].indexOf(s)
-                  ? "bg-green-500 text-white"
-                  : "bg-gray-100 text-gray-400"
-              }`}
-            >
-              {i + 1}
-            </div>
-            <span
-              className={`text-sm font-medium capitalize ${
-                step === s ? "text-brand-700" : "text-gray-400"
-              }`}
-            >
-              {s}
-            </span>
-            {i < 2 && <div className="w-8 h-px bg-gray-200" />}
+      {(() => {
+        const steps: CheckoutStep[] = ["address", "payment", "confirm"];
+        const currentIdx = steps.indexOf(step);
+        return (
+          <div className="flex items-center mb-8">
+            {steps.map((s, i) => {
+              const isDone = currentIdx > i;
+              const isActive = step === s;
+              return (
+                <div key={s} className="flex items-center flex-1 last:flex-none">
+                  <div className="flex flex-col items-center gap-1">
+                    <div className={`w-9 h-9 rounded-full flex items-center justify-center text-sm
+                                    font-bold ring-2 transition-all duration-300 ${
+                      isActive ? "bg-brand-600 text-white ring-brand-200 shadow-glow-sm"
+                      : isDone  ? "bg-green-500 text-white ring-green-200"
+                                : "bg-gray-100 text-gray-400 ring-transparent"}`}>
+                      {isDone ? <CheckCircle className="w-4 h-4" /> : i + 1}
+                    </div>
+                    <span className={`text-xs font-medium capitalize ${
+                      isActive ? "text-brand-700" : isDone ? "text-green-600" : "text-gray-400"}`}>
+                      {s}
+                    </span>
+                  </div>
+                  {i < 2 && (
+                    <div className={`flex-1 h-0.5 mx-2 rounded-full transition-all duration-500 ${
+                      isDone ? "bg-green-400" : "bg-gray-200"}`} />
+                  )}
+                </div>
+              );
+            })}
           </div>
-        ))}
-      </div>
+        );
+      })()}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Form */}
@@ -214,14 +222,27 @@ export default function CheckoutPage() {
                             [field]: e.target.value,
                           }))
                         }
-                        className="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:border-brand-400 focus:ring-2 focus:ring-brand-100 outline-none text-sm"
+                        className="input-base"
                       />
                     </div>
                   )
                 )}
               </div>
+              {addressError && (
+                <p className="mt-3 text-sm text-red-600">{addressError}</p>
+              )}
               <button
-                onClick={() => setStep("payment")}
+                onClick={() => {
+                  const empty = (Object.keys(address) as Array<keyof typeof address>).find(
+                    (f) => !address[f].trim()
+                  );
+                  if (empty) {
+                    setAddressError(`Please fill in the ${empty} field.`);
+                    return;
+                  }
+                  setAddressError(null);
+                  setStep("payment");
+                }}
                 className="mt-6 bg-brand-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-brand-700 transition-colors"
               >
                 Continue to Payment →
@@ -243,7 +264,7 @@ export default function CheckoutPage() {
                 ].map((method) => (
                   <label
                     key={method.id}
-                    className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:border-brand-400 cursor-pointer group transition-colors"
+                    className="flex items-center gap-3 p-4 rounded-xl border border-gray-200 hover:border-brand-400 hover:bg-brand-50/30 has-[:checked]:border-brand-400 has-[:checked]:bg-brand-50/50 cursor-pointer group transition-all"
                   >
                     <input
                       type="radio"

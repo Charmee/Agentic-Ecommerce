@@ -74,13 +74,15 @@ export default function CartPage() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">
       <h1 className="text-3xl font-bold text-gray-800 mb-6 flex items-center gap-3">
-        <ShoppingCart className="w-8 h-8 text-brand-600" />
+        <div className="w-10 h-10 rounded-xl bg-brand-50 ring-1 ring-brand-200/60 flex items-center justify-center">
+          <ShoppingCart className="w-5 h-5 text-brand-600" />
+        </div>
         Shopping Cart
       </h1>
 
       {isEmpty ? (
         <div className="text-center py-20 bg-white rounded-2xl border border-purple-50 shadow-sm">
-          <ShoppingBag className="w-20 h-20 text-gray-100 mx-auto mb-4" />
+          <ShoppingBag className="w-20 h-20 text-brand-200 animate-float mx-auto mb-4" />
           <h2 className="text-xl font-semibold text-gray-400 mb-2">
             Your cart is empty
           </h2>
@@ -102,10 +104,10 @@ export default function CartPage() {
             {cart.items.map((item) => (
               <div
                 key={item.cart_item_id}
-                className="bg-white rounded-2xl border border-purple-50 shadow-sm p-4 flex gap-4 animate-fade-in"
+                className="bg-white rounded-2xl border border-purple-50 shadow-card hover:shadow-card-hover transition-all p-4 flex gap-4 animate-fade-in"
               >
                 {/* Image */}
-                <div className="relative w-20 h-20 flex-shrink-0 rounded-xl overflow-hidden bg-gray-50">
+                <div className="relative w-20 h-20 flex-shrink-0 rounded-xl overflow-hidden bg-gradient-to-br from-brand-50/40 to-purple-50/60 ring-1 ring-purple-100/40">
                   {item.image_url ? (
                     <Image
                       src={item.image_url}
@@ -139,7 +141,7 @@ export default function CartPage() {
                     <button
                       onClick={() => handleRemove(item.product_id)}
                       disabled={removing === item.product_id}
-                      className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                      className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-all hover:scale-110 active:scale-95 disabled:opacity-50"
                     >
                       {removing === item.product_id ? (
                         <span className="w-4 h-4 border-2 border-red-300 border-t-red-600 rounded-full animate-spin block" />
