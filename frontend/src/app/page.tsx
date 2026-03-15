@@ -300,8 +300,8 @@ function AppPage({ userId }: { userId?: number }) {
             {recSource === "purchase_history" ? "Top picks for you" : "You might like"}
           </h2>
           <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1">
-            {recommendations.map((product) => (
-              <div key={product.id} className="min-w-[220px]">
+            {recommendations.map((product, i) => (
+              <div key={product.id ?? i} className="min-w-[220px]">
                 <ProductCard
                   product={product}
                   userId={userId}

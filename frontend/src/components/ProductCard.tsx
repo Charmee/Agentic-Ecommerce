@@ -110,7 +110,7 @@ export default function ProductCard({ product, onAddedToCart, userId }: ProductC
             ))}
           </div>
           <span className="text-xs text-gray-500">
-            {product.rating.toFixed(1)} ({product.review_count.toLocaleString()})
+            {product.rating.toFixed(1)} ({(product.review_count ?? 0).toLocaleString()})
           </span>
         </div>
 
@@ -134,7 +134,7 @@ export default function ProductCard({ product, onAddedToCart, userId }: ProductC
         )}
 
         {/* Tags */}
-        {product.tags.length > 0 && (
+        {(product.tags?.length ?? 0) > 0 && (
           <div className="flex flex-wrap gap-1 mb-3">
             {product.tags.slice(0, 3).map((tag) => (
               <span
