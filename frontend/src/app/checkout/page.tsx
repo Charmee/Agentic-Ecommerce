@@ -107,7 +107,7 @@ export default function CheckoutPage() {
             <div className="flex justify-between mb-2">
               <span className="text-gray-500 text-sm">Order Number</span>
               <span className="font-bold text-brand-700">
-                {orderResult.order_number}
+                {orderResult?.order_number ?? ''}
               </span>
             </div>
             <div className="flex justify-between mb-2">
@@ -119,7 +119,7 @@ export default function CheckoutPage() {
             <div className="flex justify-between">
               <span className="text-gray-500 text-sm">Estimated Delivery</span>
               <span className="font-medium text-green-600">
-                {orderResult.estimated_delivery}
+                {orderResult?.estimated_delivery ?? ''}
               </span>
             </div>
           </div>

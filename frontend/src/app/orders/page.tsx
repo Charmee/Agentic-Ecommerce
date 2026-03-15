@@ -26,6 +26,7 @@ export default function OrdersPage() {
   >(null);
   const [loading, setLoading] = useState(true);
   const [trackLoading, setTrackLoading] = useState(false);
+  const [trackError, setTrackError] = useState<string | null>(null);
 
   useEffect(() => {
     fetchOrders()
@@ -34,10 +35,15 @@ export default function OrdersPage() {
   }, []);
 
   const handleTrack = async (order: Order) => {
+    const orderNumber = order.order_number ?? '';
+    if (!orderNumber) return;
     setTrackLoading(true);
+    setTrackError(null);
     try {
-      const detail = await fetchOrder(order.order_number!, 1);
+      const detail = await fetchOrder(orderNumber, 1);
       setSelectedOrder(detail);
+    } catch (err: any) {
+      setTrackError(err?.message ?? 'Failed to load order details.');
     } finally {
       setTrackLoading(false);
     }
@@ -113,6 +119,12 @@ export default function OrdersPage() {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {trackError && (
+        <div className="mt-4 p-3 bg-red-50 border border-red-100 rounded-xl text-sm text-red-600">
+          {trackError}
         </div>
       )}
 

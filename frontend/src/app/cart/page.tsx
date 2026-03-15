@@ -19,13 +19,15 @@ export default function CartPage() {
   const [cart, setCart] = useState<Cart | null>(null);
   const [loading, setLoading] = useState(true);
   const [removing, setRemoving] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const loadCart = async () => {
     try {
       const data = await fetchCart();
       setCart(data);
-    } catch (err) {
-      console.error(err);
+      setError(null);
+    } catch (err: any) {
+      setError(err?.message ?? 'Failed to load cart.');
     } finally {
       setLoading(false);
     }
@@ -53,7 +55,21 @@ export default function CartPage() {
     );
   }
 
-  const isEmpty = !cart || cart.items.length === 0;
+  if (error) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-12">
+        <div className="p-4 bg-red-50 border border-red-100 rounded-xl text-sm text-red-600">
+          {error}
+        </div>
+      </div>
+    );
+  }
+
+  if (!cart) {
+    return null;
+  }
+
+  const isEmpty = cart.items.length === 0;
 
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8">

@@ -49,7 +49,6 @@ async def check_stock_levels(product_id: Optional[int] = None) -> str:
             items = result.scalars().all()
         else:
             # Return items at or below reorder point
-            from sqlalchemy import and_
             stmt = (
                 select(Inventory)
                 .options(selectinload(Inventory.product))

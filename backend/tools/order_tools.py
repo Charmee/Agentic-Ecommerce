@@ -48,6 +48,9 @@ async def checkout(user_id: int, shipping_address: Optional[str] = None) -> str:
         shipping_address: Delivery address (uses profile address if omitted)
     """
     async with AsyncSessionLocal() as db:
+        # Set SERIALIZABLE isolation to prevent phantom/dirty reads during checkout
+        await db.connection(execution_options={"isolation_level": "SERIALIZABLE"})
+
         # Fetch cart with items
         stmt = (
             select(Cart)
@@ -76,8 +79,12 @@ async def checkout(user_id: int, shipping_address: Optional[str] = None) -> str:
         order_items_data = []
 
         for ci in cart.items:
-            # Re-fetch inventory inside transaction
-            inv_stmt = select(Inventory).where(Inventory.product_id == ci.product_id)
+            # Re-fetch inventory with row lock to prevent concurrent oversell
+            inv_stmt = (
+                select(Inventory)
+                .where(Inventory.product_id == ci.product_id)
+                .with_for_update()
+            )
             inv_result = await db.execute(inv_stmt)
             inv = inv_result.scalar_one_or_none()
 

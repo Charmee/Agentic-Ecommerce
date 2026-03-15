@@ -71,7 +71,7 @@ async def get_price_analysis(product_id: int) -> str:
             "12_months": round(emi_12, 2),
         },
         "value_score": round(float(p.rating) * (1 + p.discount_percent / 100), 2),
-    })
+    }, ensure_ascii=False)
 
 
 @tool
@@ -118,7 +118,7 @@ async def find_best_deals(
             for p in products
         ],
         "count": len(products),
-    })
+    }, ensure_ascii=False)
 
 
 def create_pricing_agent() -> AgentBase:

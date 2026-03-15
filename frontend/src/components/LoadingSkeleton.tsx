@@ -1,3 +1,5 @@
+"use client";
+
 interface LoadingSkeletonProps {
   rows?: number;
   rowClassName?: string;

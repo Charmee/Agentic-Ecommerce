@@ -8,7 +8,7 @@ def success_response(data: dict, msg: str = "") -> str:
     payload: dict = {"success": True}
     if msg:
         payload["message"] = msg
-    payload.update(data)
+    payload["data"] = data
     return json.dumps(payload, ensure_ascii=False)
 
 
