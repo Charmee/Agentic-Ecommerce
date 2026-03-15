@@ -1,6 +1,6 @@
 # Agentic AI E-commerce Platform
 
-A production-quality, portfolio-level AI e-commerce platform featuring **multi-agent systems**, **RAG/semantic search**, **LangGraph workflows**, and a modern Next.js chat interface.
+A production-quality, portfolio-level AI e-commerce platform featuring **multi-agent systems**, **RAG/semantic search**, **LangGraph workflows**, **purchase-history recommendations**, **demand forecasting**, and a modern Next.js chat interface.
 
 ---
 
@@ -8,16 +8,17 @@ A production-quality, portfolio-level AI e-commerce platform featuring **multi-a
 
 ```mermaid
 graph TD
-    FE["🖥️ Next.js Frontend\nChat · Products · Cart · Checkout · Orders"]
+    FE["🖥️ Next.js Frontend\\nChat · Products · Cart · Checkout · Orders"]
     BE["⚙️ FastAPI Backend"]
-    LG["🔀 LangGraph Workflow\nIntent Detection → Route"]
+    LG["🔀 LangGraph Workflow\\nIntent Detection → Route"]
     SA["🛍️ Shopping Agent"]
     PA["💰 Pricing Agent"]
     SU["🎧 Support Agent"]
     IA["📦 Inventory Agent"]
-    PG[("🐘 PostgreSQL\nMain Database")]
-    QD[("🔍 Qdrant\nVector Database")]
-    EM["🤖 BAAI/bge-small-en\nEmbedding Model"]
+    PG[("🐘 PostgreSQL\\nMain Database")]
+    QD[("🔍 Qdrant\\nVector Database")]
+    RD[("🟥 Redis\\nSession Store")]
+    EM["🤖 BAAI/bge-small-en\\nEmbedding Model"]
 
     FE -->|HTTP| BE
     BE --> LG
@@ -27,6 +28,7 @@ graph TD
     LG --> IA
     BE --> PG
     BE --> QD
+    BE --> RD
     QD --> EM
 ```
 
@@ -41,6 +43,7 @@ graph TD
 | Embeddings | BAAI/bge-small-en-v1.5 (sentence-transformers) |
 | Vector DB | Qdrant |
 | Relational DB | PostgreSQL (SQLAlchemy async) |
+| Session Store | Redis (with in-memory fallback) |
 | Containerization | Docker, Docker Compose |
 
 ---
@@ -51,7 +54,8 @@ graph TD
 - Natural language product search via semantic embeddings
 - Product comparison (side-by-side feature matrix)
 - Cart operations (add, remove, view)
-- Personalized recommendations
+- **Purchase-history recommendations** – surfaces unowned products from familiar categories/brands
+- **Frequently bought together** – co-purchase data from order history
 
 ### 2. Pricing Agent
 - Price analysis and value scoring
@@ -60,14 +64,14 @@ graph TD
 - Discount intelligence
 
 ### 3. Customer Support Agent
-- Order tracking by order number or ID
+- Order tracking by order number or ID with **timestamped milestone timeline**
 - Returns and refund policy guidance
 - FAQ handling
 
 ### 4. Inventory Agent
-- Stock level monitoring
-- Low-stock alerts
-- Restock suggestions
+- Stock level monitoring and low-stock alerts
+- **Demand forecasting** – 30-day rolling average daily velocity with days-of-stock-remaining
+- **Smart reorder suggestions** – demand-aware quantities sorted by urgency score
 
 ### Intent Router (LangGraph)
 
@@ -111,39 +115,43 @@ reviews         – ratings, titles, bodies
 e-commerce/
 ├── backend/
 │   ├── agents/
-│   │   ├── base.py              # AgentBase + LLM factory
-│   │   ├── shopping_agent.py    # Main shopping AI
-│   │   ├── pricing_agent.py     # Pricing intelligence
-│   │   ├── support_agent.py     # Customer support
-│   │   └── inventory_agent.py  # Stock management
+│   │   ├── base.py                  # AgentBase + LLM factory
+│   │   ├── shopping_agent.py        # Main shopping AI
+│   │   ├── pricing_agent.py         # Pricing intelligence
+│   │   ├── support_agent.py         # Customer support
+│   │   └── inventory_agent.py       # Stock management + forecasting
 │   ├── tools/
-│   │   ├── vector_search.py     # Qdrant + embeddings
-│   │   ├── product_search_tool.py  # Search + compare tools
-│   │   ├── cart_tools.py        # Cart management tools
-│   │   └── order_tools.py       # Checkout + tracking tools
+│   │   ├── vector_search.py         # Qdrant + embeddings
+│   │   ├── product_search_tool.py   # Search + compare tools
+│   │   ├── cart_tools.py            # Cart management tools
+│   │   ├── order_tools.py           # Checkout + timestamped tracking
+│   │   ├── recommendation_tool.py   # Purchase-history & co-purchase recs
+│   │   └── demand_forecast.py       # Demand velocity + smart reorder
+│   ├── services/
+│   │   └── session_store.py         # Redis-backed session persistence
 │   ├── workflows/
-│   │   └── shopping_graph.py    # LangGraph multi-agent graph
+│   │   └── shopping_graph.py        # LangGraph multi-agent graph
 │   ├── database/
-│   │   ├── models.py            # SQLAlchemy ORM models
-│   │   ├── database.py          # Async engine + sessions
-│   │   └── seed_products.py     # Sample data + Qdrant indexing
+│   │   ├── models.py                # SQLAlchemy ORM models
+│   │   ├── database.py              # Async engine + sessions
+│   │   └── seed_products.py         # Sample data + Qdrant indexing
 │   ├── api/
-│   │   └── routes.py            # All FastAPI endpoints
-│   ├── config.py                # Pydantic settings
-│   ├── main.py                  # App entry point
+│   │   └── routes.py                # All FastAPI endpoints
+│   ├── config.py                    # Pydantic settings
+│   ├── main.py                      # App entry point
 │   └── requirements.txt
 ├── frontend/
 │   └── src/
 │       ├── app/
-│       │   ├── page.tsx         # Home (chat + product grid)
-│       │   ├── cart/page.tsx    # Shopping cart
-│       │   ├── checkout/page.tsx # Checkout flow
-│       │   └── orders/page.tsx  # Order tracking
+│       │   ├── page.tsx             # Home (chat + product grid)
+│       │   ├── cart/page.tsx        # Shopping cart
+│       │   ├── checkout/page.tsx    # Checkout flow
+│       │   └── orders/page.tsx      # Order tracking
 │       ├── components/
-│       │   ├── ChatInterface.tsx  # AI chat UI
-│       │   ├── ProductCard.tsx    # Product display
-│       │   └── Navbar.tsx        # Navigation
-│       └── lib/api.ts           # Typed API client
+│       │   ├── ChatInterface.tsx    # AI chat UI
+│       │   ├── ProductCard.tsx      # Product display
+│       │   └── Navbar.tsx           # Navigation
+│       └── lib/api.ts               # Typed API client
 ├── docker-compose.yml
 ├── setup.sh
 └── .env.example
@@ -175,13 +183,18 @@ OPENAI_API_KEY=sk-...
 LLM_PROVIDER=anthropic
 ANTHROPIC_API_KEY=sk-ant-...
 ANTHROPIC_MODEL=claude-sonnet-4-6
+
+# Optional – Redis for persistent chat sessions (falls back to in-memory if omitted):
+REDIS_URL=redis://localhost:6379/0
 ```
 
-### Step 2 – Start Infrastructure (PostgreSQL + Qdrant)
+### Step 2 – Start Infrastructure (PostgreSQL + Qdrant + Redis)
 
 ```bash
-docker compose up -d postgres qdrant
+docker compose up -d postgres qdrant redis
 ```
+
+> Redis is optional. If it is not running, conversation history is kept in-memory for the lifetime of the backend process.
 
 ### Step 3 – Backend Setup
 
@@ -237,7 +250,7 @@ Frontend available at: http://localhost:3000
 docker compose up --build
 ```
 
-Spins up: PostgreSQL + Qdrant + FastAPI + Next.js
+Spins up: PostgreSQL + Qdrant + Redis + FastAPI + Next.js
 
 ---
 
@@ -246,14 +259,17 @@ Spins up: PostgreSQL + Qdrant + FastAPI + Next.js
 | Method | Path | Description |
 |--------|------|-------------|
 | POST | `/api/chat` | AI agent chat |
+| DELETE | `/api/chat/{session_id}` | Clear conversation history |
 | GET | `/api/products` | List/search products |
 | GET | `/api/products/{id}` | Product details |
+| GET | `/api/products/{id}/bought-together` | Frequently bought together |
+| GET | `/api/recommendations` | Personalised recommendations |
 | GET | `/api/cart` | View cart |
 | POST | `/api/cart/add` | Add to cart |
 | DELETE | `/api/cart/{id}` | Remove from cart |
 | POST | `/api/checkout` | Place order |
 | GET | `/api/orders` | List orders |
-| GET | `/api/orders/{id}` | Track order |
+| GET | `/api/orders/{id}` | Track order (timestamped timeline) |
 | GET | `/api/health` | Health check |
 
 ---
@@ -265,17 +281,25 @@ User: "Find the best gaming laptop under ₹1,00,000 with RTX GPU"
 → Shopping Agent → search_products(query=..., max_price=100000)
 → Returns: ASUS ROG Strix G15 (RTX 4060, ₹89,999)
 
-User: "Compare the ASUS ROG and Lenovo IdeaPad"
-→ Shopping Agent → compare_products([1, 2])
-→ Returns: feature matrix with GPU, RAM, price comparison
+User: "What should I buy based on my past orders?"
+→ Shopping Agent → get_purchase_history_recommendations(user_id=1)
+→ Returns: top-rated products from categories/brands the user has bought before
 
-User: "Add the ASUS one to my cart"
-→ Shopping Agent → add_to_cart(product_id=1, user_id=1)
-→ Returns: "✅ 'ASUS ROG Strix G15' added to your cart."
+User: "What else do people buy with the ASUS ROG?"
+→ Shopping Agent → get_frequently_bought_together(product_id=1)
+→ Returns: co-purchased products ranked by frequency
 
 User: "Where is my order ORD-2024-XYZ123?"
 → Support Agent → track_order("ORD-2024-XYZ123", user_id=1)
-→ Returns: status, timeline, estimated delivery
+→ Returns: timestamped milestone timeline (placed → confirmed → packed → shipped → delivered)
+
+User: "Which products are running low and need restocking?"
+→ Inventory Agent → get_smart_reorder_suggestions()
+→ Returns: urgency-ranked list with demand velocity and days of stock remaining
+
+User: "How long will stock of product 7 last at current sales rate?"
+→ Inventory Agent → forecast_demand(product_id=7)
+→ Returns: avg daily velocity, days remaining, risk level, suggested reorder qty
 
 User: "What's the best deal today?"
 → Pricing Agent → find_best_deals(min_discount=15)
@@ -306,7 +330,12 @@ User: "What's the best deal today?"
 
 ## Advanced Features
 
-- **Memory system**: User preferences stored in JSON column, passed to agents for personalization
+- **Purchase-history recommendations**: Surfaces products from categories/brands a user has previously bought; falls back to top-rated for new users
+- **Frequently bought together**: Co-purchase analysis from `order_items` — "customers also bought"
+- **Demand forecasting**: 30-day rolling daily velocity per product, days-of-stock-remaining projection, and risk classification (CRITICAL / HIGH / MEDIUM / LOW)
+- **Smart reorder suggestions**: Demand-aware reorder quantities sorted by urgency score, replacing the simple threshold-only approach
+- **Persistent sessions**: Conversation history stored in Redis (24-hour TTL, 20-turn window) with transparent in-memory fallback when Redis is unavailable
+- **Timestamped order tracking**: Each tracking milestone (placed → confirmed → packed → shipped → delivered) carries a derived timestamp instead of a plain string
 - **Multi-agent routing**: LangGraph routes each query to the most capable agent
 - **Semantic search**: BAAI/bge-small-en-v1.5 embeddings with Qdrant cosine similarity
 - **Price filtering**: Vector search filters combined with metadata (min/max price, brand)
@@ -327,3 +356,4 @@ User: "What's the best deal today?"
 | `DATABASE_URL` | `postgresql://...` | Postgres connection string |
 | `QDRANT_HOST` | `localhost` | Qdrant host |
 | `QDRANT_PORT` | `6333` | Qdrant port |
+| `REDIS_URL` | `redis://localhost:6379/0` | Redis connection string (optional) |
