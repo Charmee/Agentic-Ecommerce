@@ -100,12 +100,12 @@ export interface Order {
 export async function sendChatMessage(
   message: string,
   sessionId: string,
-  userId = 1
+  userId?: number
 ): Promise<ChatResponse> {
   const { data } = await api.post<ChatResponse>("/chat", {
     message,
     session_id: sessionId,
-    user_id: userId,
+    user_id: userId ?? 1,
   });
   return data;
 }
@@ -131,19 +131,19 @@ export async function fetchProduct(id: number): Promise<Product> {
 
 // ── Cart ───────────────────────────────────────────────────────────────────────
 
-export async function fetchCart(userId = 1): Promise<Cart> {
-  const { data } = await api.get<Cart>("/cart", { params: { user_id: userId } });
+export async function fetchCart(userId?: number): Promise<Cart> {
+  const { data } = await api.get<Cart>("/cart", { params: { user_id: userId ?? 1 } });
   return data;
 }
 
 export async function addToCart(
   productId: number,
   quantity = 1,
-  userId = 1
+  userId?: number
 ): Promise<{ success: boolean; message: string }> {
   const { data } = await api.post("/cart/add", {
     product_id: productId,
-    user_id: userId,
+    user_id: userId ?? 1,
     quantity,
   });
   return data;
@@ -151,10 +151,10 @@ export async function addToCart(
 
 export async function removeFromCart(
   productId: number,
-  userId = 1
+  userId?: number
 ): Promise<{ success: boolean; message: string }> {
   const { data } = await api.delete(`/cart/${productId}`, {
-    params: { user_id: userId },
+    params: { user_id: userId ?? 1 },
   });
   return data;
 }
@@ -162,11 +162,11 @@ export async function removeFromCart(
 // ── Checkout ───────────────────────────────────────────────────────────────────
 
 export async function checkoutCart(
-  userId = 1,
+  userId?: number,
   shippingAddress?: string
 ): Promise<Order & { success: boolean; message: string }> {
   const { data } = await api.post("/checkout", {
-    user_id: userId,
+    user_id: userId ?? 1,
     shipping_address: shippingAddress,
   });
   return data;
@@ -174,17 +174,17 @@ export async function checkoutCart(
 
 // ── Orders ─────────────────────────────────────────────────────────────────────
 
-export async function fetchOrders(userId = 1): Promise<{ orders: Order[]; count: number }> {
-  const { data } = await api.get("/orders", { params: { user_id: userId } });
+export async function fetchOrders(userId?: number): Promise<{ orders: Order[]; count: number }> {
+  const { data } = await api.get("/orders", { params: { user_id: userId ?? 1 } });
   return data;
 }
 
 export async function fetchOrder(
   orderIdentifier: string,
-  userId = 1
+  userId?: number
 ): Promise<Order & { found: boolean }> {
   const { data } = await api.get(`/orders/${orderIdentifier}`, {
-    params: { user_id: userId },
+    params: { user_id: userId ?? 1 },
   });
   return data;
 }

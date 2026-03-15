@@ -15,6 +15,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.api.auth_routes import auth_router
 from backend.api.routes import router
 from backend.config import settings
 from backend.database.database import init_db
@@ -63,6 +64,7 @@ app.add_middleware(
 
 # ── Routes ─────────────────────────────────────────────────────────────────────
 app.include_router(router, prefix="/api")
+app.include_router(auth_router, prefix="/api")
 
 
 @app.get("/")

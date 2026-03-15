@@ -5,6 +5,7 @@ import { Bot, Send, User, Zap, ShoppingBag, Package, Headphones } from "lucide-r
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { sendChatMessage } from "@/lib/api";
+import { useSession } from "next-auth/react";
 import { v4 as uuidv4 } from "uuid";
 
 interface Message {
@@ -43,6 +44,7 @@ const SUGGESTIONS = [
 const SESSION_ID = uuidv4();
 
 export default function ChatInterface() {
+  const { data: session } = useSession();
   const [messages, setMessages] = useState<Message[]>([
     {
       id: "welcome",
@@ -76,7 +78,7 @@ export default function ChatInterface() {
     setLoading(true);
 
     try {
-      const response = await sendChatMessage(text, SESSION_ID);
+      const response = await sendChatMessage(text, SESSION_ID, session?.user?.user_id);
 
       const assistantMsg: Message = {
         id: uuidv4(),

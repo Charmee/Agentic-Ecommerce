@@ -10,12 +10,14 @@ import {
   Package,
   ShoppingBag,
 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { fetchCart, removeFromCart, Cart } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
 import OrderSummary from "@/components/OrderSummary";
 
 export default function CartPage() {
+  const { data: session } = useSession();
   const [cart, setCart] = useState<Cart | null>(null);
   const [loading, setLoading] = useState(true);
   const [removing, setRemoving] = useState<number | null>(null);
@@ -23,7 +25,7 @@ export default function CartPage() {
 
   const loadCart = async () => {
     try {
-      const data = await fetchCart();
+      const data = await fetchCart(session?.user?.user_id);
       setCart(data);
       setError(null);
     } catch (err: any) {
@@ -35,12 +37,12 @@ export default function CartPage() {
 
   useEffect(() => {
     loadCart();
-  }, []);
+  }, [session?.user?.user_id]);
 
   const handleRemove = async (productId: number) => {
     setRemoving(productId);
     try {
-      await removeFromCart(productId);
+      await removeFromCart(productId, session?.user?.user_id);
       await loadCart();
     } finally {
       setRemoving(null);

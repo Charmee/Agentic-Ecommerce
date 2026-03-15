@@ -9,16 +9,17 @@ import { formatPrice } from "@/lib/utils";
 interface ProductCardProps {
   product: Product;
   onAddedToCart?: () => void;
+  userId?: number;
 }
 
-export default function ProductCard({ product, onAddedToCart }: ProductCardProps) {
+export default function ProductCard({ product, onAddedToCart, userId }: ProductCardProps) {
   const [loading, setLoading] = useState(false);
   const [added, setAdded] = useState(false);
 
   const handleAddToCart = async () => {
     setLoading(true);
     try {
-      await addToCart(product.id);
+      await addToCart(product.id, 1, userId);
       setAdded(true);
       onAddedToCart?.();
       setTimeout(() => setAdded(false), 2000);

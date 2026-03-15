@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Package, ChevronRight, Clock, CheckCircle, Truck, XCircle } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { fetchOrders, fetchOrder, Order } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
 import LoadingSkeleton from "@/components/LoadingSkeleton";
@@ -20,6 +21,7 @@ const STATUS_CONFIG: Record<
 };
 
 export default function OrdersPage() {
+  const { data: session } = useSession();
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<
     (Order & { found: boolean; timeline?: string[] }) | null
@@ -30,11 +32,11 @@ export default function OrdersPage() {
   const [trackError, setTrackError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchOrders()
+    fetchOrders(session?.user?.user_id)
       .then((data) => setOrders(data.orders))
       .catch((err: any) => setFetchError(err?.message ?? "Failed to load orders."))
       .finally(() => setLoading(false));
-  }, []);
+  }, [session?.user?.user_id]);
 
   const handleTrack = async (order: Order) => {
     const orderNumber = order.order_number ?? '';
@@ -42,7 +44,7 @@ export default function OrdersPage() {
     setTrackLoading(true);
     setTrackError(null);
     try {
-      const detail = await fetchOrder(orderNumber, 1);
+      const detail = await fetchOrder(orderNumber, session?.user?.user_id);
       setSelectedOrder(detail);
     } catch (err: any) {
       setTrackError(err?.message ?? 'Failed to load order details.');

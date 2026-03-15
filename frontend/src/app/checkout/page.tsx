@@ -10,6 +10,7 @@ import {
   ShoppingBag,
   ArrowLeft,
 } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { checkoutCart, fetchCart, Cart } from "@/lib/api";
 import { formatPrice } from "@/lib/utils";
 import OrderSummary from "@/components/OrderSummary";
@@ -18,6 +19,7 @@ type CheckoutStep = "address" | "payment" | "confirm" | "success";
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const [cart, setCart] = useState<Cart | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -25,7 +27,7 @@ export default function CheckoutPage() {
   const [orderResult, setOrderResult] = useState<any>(null);
 
   const [address, setAddress] = useState({
-    name: "Demo User",
+    name: "",
     phone: "+91 98765 43210",
     street: "123, MG Road, Koramangala",
     city: "Bengaluru",
@@ -35,17 +37,23 @@ export default function CheckoutPage() {
   const [addressError, setAddressError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetchCart()
+    if (session?.user?.name) {
+      setAddress((prev) => ({ ...prev, name: prev.name || session.user?.name || "" }));
+    }
+  }, [session?.user?.name]);
+
+  useEffect(() => {
+    fetchCart(session?.user?.user_id)
       .then(setCart)
       .finally(() => setLoading(false));
-  }, []);
+  }, [session?.user?.user_id]);
 
   const fullAddress = `${address.name}, ${address.street}, ${address.city}, ${address.state} - ${address.pincode}. Ph: ${address.phone}`;
 
   const handlePlaceOrder = async () => {
     setSubmitting(true);
     try {
-      const result = await checkoutCart(1, fullAddress);
+      const result = await checkoutCart(session?.user?.user_id, fullAddress);
       if (result.success !== false) {
         setOrderResult(result);
         setStep("success");
