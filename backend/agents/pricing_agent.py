@@ -101,6 +101,14 @@ async def find_best_deals(
             .order_by(desc(Product.discount_percent))
             .limit(limit)
         )
+
+        if category_slug:
+            cat_stmt = select(Category.id).where(Category.slug == category_slug)
+            cat_result = await db.execute(cat_stmt)
+            cat_id = cat_result.scalar_one_or_none()
+            if cat_id:
+                stmt = stmt.where(Product.category_id == cat_id)
+
         result = await db.execute(stmt)
         products = result.scalars().all()
 

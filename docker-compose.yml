@@ -34,6 +34,20 @@ services:
       timeout: 5s
       retries: 5
 
+  # ── Redis (session store) ──────────────────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
   # ── FastAPI Backend ────────────────────────────────────────────────────────
   backend:
     build:
@@ -51,10 +65,13 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY}
       LLM_MODEL: ${LLM_MODEL:-gpt-4o-mini}
       ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-4-6}
+      REDIS_URL: redis://redis:6379/0
     depends_on:
       postgres:
         condition: service_healthy
       qdrant:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     volumes:
       - huggingface_cache:/root/.cache/huggingface
@@ -75,4 +92,5 @@ services:
 volumes:
   postgres_data:
   qdrant_data:
+  redis_data:
   huggingface_cache:

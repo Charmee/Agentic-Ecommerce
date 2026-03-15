@@ -121,7 +121,7 @@ async def remove_from_cart(product_id: int, user_id: int) -> str:
         if not item:
             return error_response("Item not in cart.")
 
-        await db.delete(item)
+        db.delete(item)
         await db.commit()
 
     return success_response({}, "Item removed from cart.")

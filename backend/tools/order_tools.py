@@ -144,7 +144,7 @@ async def checkout(user_id: int, shipping_address: Optional[str] = None) -> str:
 
         # Clear cart
         for ci in cart.items:
-            await db.delete(ci)
+            db.delete(ci)
 
         await db.commit()
 
