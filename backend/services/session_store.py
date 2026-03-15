@@ -27,6 +27,7 @@ _redis_client = None
 _redis_available = False
 
 _SESSION_TTL = 86_400  # 24 h in seconds
+_MAX_MEMORY_SESSIONS = 500
 _KEY_PREFIX = "chat_session:"
 _MAX_MESSAGES = 40  # keep last 20 turns (40 messages)
 
@@ -111,7 +112,10 @@ async def save_session(session_id: str, messages: list[BaseMessage]) -> None:
         except Exception as exc:
             logger.warning("Redis set failed (%s) – falling back to memory", exc)
 
-    # In-memory fallback
+    # In-memory fallback – cap at _MAX_MEMORY_SESSIONS to avoid unbounded growth
+    if key not in _memory_store and len(_memory_store) >= _MAX_MEMORY_SESSIONS:
+        oldest = next(iter(_memory_store))
+        del _memory_store[oldest]
     _memory_store[key] = serialised
 
 

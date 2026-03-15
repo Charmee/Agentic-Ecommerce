@@ -92,7 +92,7 @@ export interface Order {
   items?: Array<{ name: string; quantity: number; price: number }>;
   shipping_address?: string;
   estimated_delivery?: string;
-  timeline?: string[];
+  timeline?: Array<{ step: string; timestamp: string; completed: boolean }>;
 }
 
 // ── Chat ───────────────────────────────────────────────────────────────────────
@@ -187,4 +187,20 @@ export async function fetchOrder(
     params: { user_id: userId ?? 1 },
   });
   return data;
+}
+
+// ── Recommendations ─────────────────────────────────────────────────────────────
+
+export async function fetchRecommendations(userId?: number, limit = 5) {
+  const { data } = await api.get("/recommendations", {
+    params: { user_id: userId ?? 1, limit },
+  });
+  return data as { recommendations: Product[]; source: string; count: number };
+}
+
+export async function fetchBoughtTogether(productId: number, limit = 4) {
+  const { data } = await api.get(`/products/${productId}/bought-together`, {
+    params: { limit },
+  });
+  return data as { products: Product[]; count: number };
 }

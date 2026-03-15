@@ -24,7 +24,7 @@ export default function OrdersPage() {
   const { data: session } = useSession();
   const [orders, setOrders] = useState<Order[]>([]);
   const [selectedOrder, setSelectedOrder] = useState<
-    (Order & { found: boolean; timeline?: string[] }) | null
+    (Order & { found: boolean; timeline?: Array<{ step: string; timestamp: string; completed: boolean }> }) | null
   >(null);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
@@ -176,20 +176,22 @@ export default function OrdersPage() {
                   </p>
                   <div>
                     {selectedOrder.timeline.map((step, i) => {
-                      const len = selectedOrder.timeline?.length || 0;
-                      const isLast = i === len - 1;
+                      const isLast = i === (selectedOrder.timeline?.length ?? 0) - 1;
                       return (
                         <div key={i} className="flex gap-3">
                           <div className="flex flex-col items-center">
                             <div className={`w-3 h-3 rounded-full mt-1 ring-2 z-10 ${
-                              isLast ? "bg-brand-600 ring-brand-200 shadow-glow-sm"
-                                     : "bg-green-400 ring-green-100"}`} />
+                              step.completed
+                                ? isLast ? "bg-brand-600 ring-brand-200" : "bg-green-400 ring-green-100"
+                                : "bg-gray-300 ring-gray-100"
+                            }`} />
                             {!isLast && <div className="w-px flex-1 bg-gradient-to-b from-green-300 to-brand-200 my-0.5 min-h-[20px]" />}
                           </div>
                           <div className="pb-4">
-                            <span className={`text-sm ${isLast ? "text-gray-800 font-medium" : "text-gray-500"}`}>
-                              {step}
+                            <span className={`text-sm ${isLast && step.completed ? "text-gray-800 font-medium" : "text-gray-500"}`}>
+                              {step.step}
                             </span>
+                            <span className="block text-xs text-gray-400">{step.timestamp}</span>
                           </div>
                         </div>
                       );

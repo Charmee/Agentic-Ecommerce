@@ -7,7 +7,7 @@ import Link from "next/link";
 import ChatInterface from "@/components/ChatInterface";
 import ProductCard from "@/components/ProductCard";
 import EmptyState from "@/components/EmptyState";
-import { fetchProducts, Product } from "@/lib/api";
+import { fetchProducts, fetchRecommendations, Product } from "@/lib/api";
 
 // ── Landing page for unauthenticated users ─────────────────────────────────────
 
@@ -126,6 +126,8 @@ function AppPage({ userId }: { userId?: number }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [maxPrice, setMaxPrice] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string>("");
+  const [recommendations, setRecommendations] = useState<Product[]>([]);
+  const [recSource, setRecSource] = useState<string>("");
 
   const loadProducts = async (query?: string) => {
     setLoading(true);
@@ -146,6 +148,10 @@ function AppPage({ userId }: { userId?: number }) {
 
   useEffect(() => {
     loadProducts();
+    fetchRecommendations(userId).then((data) => {
+      setRecommendations(data.recommendations);
+      setRecSource(data.source);
+    }).catch(() => {});
   }, []);
 
   const handleSearch = (e: React.FormEvent) => {
@@ -236,6 +242,9 @@ function AppPage({ userId }: { userId?: number }) {
                 <option value="audio">Audio</option>
                 <option value="keyboards">Keyboards</option>
                 <option value="monitors">Monitors</option>
+                <option value="mice">Mice</option>
+                <option value="tablets">Tablets</option>
+                <option value="cameras">Cameras</option>
               </select>
               {(searchQuery || maxPrice || selectedCategory) && (
                 <button
@@ -283,6 +292,26 @@ function AppPage({ userId }: { userId?: number }) {
           )}
         </div>
       </div>
+
+      {/* Recommendations */}
+      {recommendations.length > 0 && (
+        <div className="mt-12">
+          <h2 className="text-lg font-bold text-gray-800 mb-4">
+            {recSource === "purchase_history" ? "Top picks for you" : "You might like"}
+          </h2>
+          <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1">
+            {recommendations.map((product) => (
+              <div key={product.id} className="min-w-[220px]">
+                <ProductCard
+                  product={product}
+                  userId={userId}
+                  onAddedToCart={() => {}}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

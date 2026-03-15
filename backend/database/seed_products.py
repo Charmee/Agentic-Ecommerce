@@ -7,9 +7,10 @@ Run with:
 """
 
 import asyncio
-import hashlib
 import json
 from decimal import Decimal
+
+from passlib.hash import bcrypt as pw
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -430,14 +431,14 @@ DEMO_USERS = [
         "email": "demo@example.com",
         "username": "demo_user",
         "full_name": "Demo User",
-        "hashed_password": hashlib.sha256(b"demo1234").hexdigest(),
+        "hashed_password": pw.hash("demo1234"),
         "preferences": {"categories": ["laptops", "keyboards"], "budget_range": "50000-100000"},
     },
     {
         "email": "admin@example.com",
         "username": "admin",
         "full_name": "Platform Admin",
-        "hashed_password": hashlib.sha256(b"admin1234").hexdigest(),
+        "hashed_password": pw.hash("admin1234"),
         "role": "admin",
     },
 ]
