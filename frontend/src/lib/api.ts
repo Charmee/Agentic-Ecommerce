@@ -13,6 +13,27 @@ const api = axios.create({
   timeout: 60_000, // LLM calls can be slow
 });
 
+// Normalize error messages from the backend
+api.interceptors.response.use(
+  (res) => res,
+  (err) => {
+    const detail = err?.response?.data?.detail;
+    if (detail) {
+      const message = Array.isArray(detail)
+        ? detail.map((d: { msg?: string }) => d.msg ?? String(d)).join(", ")
+        : String(detail);
+      return Promise.reject(new Error(message));
+    }
+    if (err?.code === "ECONNABORTED") {
+      return Promise.reject(new Error("Request timed out. Please try again."));
+    }
+    if (!err?.response) {
+      return Promise.reject(new Error("Cannot reach the server. Is the backend running?"));
+    }
+    return Promise.reject(err);
+  }
+);
+
 // ── Types ──────────────────────────────────────────────────────────────────────
 
 export interface Product {

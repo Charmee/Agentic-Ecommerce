@@ -47,6 +47,9 @@ async def add_to_cart(product_id: int, user_id: int, quantity: int = 1) -> str:
         user_id:    ID of the current user
         quantity:   Number of units to add (default 1)
     """
+    if quantity < 1:
+        return error_response("Quantity must be at least 1.")
+
     async with AsyncSessionLocal() as db:
         # Validate product and stock
         stmt = (
@@ -187,6 +190,9 @@ async def update_cart_quantity(product_id: int, user_id: int, quantity: int) -> 
         user_id:    ID of the current user
         quantity:   New quantity (0 = remove)
     """
+    if quantity < 0:
+        return error_response("Quantity cannot be negative.")
+
     if quantity == 0:
         return await remove_from_cart.ainvoke({"product_id": product_id, "user_id": user_id})
 

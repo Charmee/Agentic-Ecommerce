@@ -17,15 +17,18 @@ Endpoints:
 from __future__ import annotations
 
 import json
+import logging
 from typing import Any, AsyncGenerator, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from langchain_core.messages import AIMessage, HumanMessage
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
+
+logger = logging.getLogger(__name__)
 
 from backend.database.database import get_db
 from backend.database.models import Cart, CartItem, Inventory, Order, Product, User
@@ -52,16 +55,42 @@ class ChatRequest(BaseModel):
     session_id: str = "default"
     user_id: int = 1  # demo user
 
+    @field_validator("message")
+    @classmethod
+    def message_not_empty(cls, v: str) -> str:
+        v = v.strip()
+        if not v:
+            raise ValueError("Message cannot be empty.")
+        if len(v) > 2000:
+            raise ValueError("Message too long (max 2000 characters).")
+        return v
+
 
 class AddToCartRequest(BaseModel):
     product_id: int
     user_id: int = 1
     quantity: int = 1
 
+    @field_validator("quantity")
+    @classmethod
+    def quantity_positive(cls, v: int) -> int:
+        if v < 1:
+            raise ValueError("Quantity must be at least 1.")
+        return v
+
 
 class CheckoutRequest(BaseModel):
     user_id: int = 1
     shipping_address: Optional[str] = None
+
+
+def _parse_tool_result(result: str) -> Any:
+    """Parse JSON returned by a tool, raising HTTP 502 on malformed output."""
+    try:
+        return json.loads(result)
+    except (json.JSONDecodeError, TypeError) as exc:
+        logger.error("Tool returned non-JSON response: %s", result[:200])
+        raise HTTPException(status_code=502, detail="Service returned an unexpected response.") from exc
 
 
 # ── Health ─────────────────────────────────────────────────────────────────────
@@ -185,7 +214,7 @@ async def get_product(product_id: int, db: AsyncSession = Depends(get_db)):
 async def get_cart(user_id: int = Query(1)):
     """View cart contents."""
     result = await view_cart.ainvoke({"user_id": user_id})
-    return json.loads(result)
+    return _parse_tool_result(result)
 
 
 @router.post("/cart/add")
@@ -196,7 +225,7 @@ async def api_add_to_cart(req: AddToCartRequest):
         "user_id": req.user_id,
         "quantity": req.quantity,
     })
-    return json.loads(result)
+    return _parse_tool_result(result)
 
 
 @router.delete("/cart/{product_id}")
@@ -206,7 +235,7 @@ async def api_remove_from_cart(product_id: int, user_id: int = Query(1)):
         "product_id": product_id,
         "user_id": user_id,
     })
-    return json.loads(result)
+    return _parse_tool_result(result)
 
 
 # ── Checkout ───────────────────────────────────────────────────────────────────
@@ -218,7 +247,7 @@ async def api_checkout(req: CheckoutRequest):
         "user_id": req.user_id,
         "shipping_address": req.shipping_address,
     })
-    return json.loads(result)
+    return _parse_tool_result(result)
 
 
 # ── Orders ─────────────────────────────────────────────────────────────────────
@@ -227,7 +256,7 @@ async def api_checkout(req: CheckoutRequest):
 async def list_orders(user_id: int = Query(1)):
     """List all orders for a user."""
     result = await get_user_orders.ainvoke({"user_id": user_id})
-    return json.loads(result)
+    return _parse_tool_result(result)
 
 
 @router.get("/orders/{order_identifier}")
@@ -237,7 +266,7 @@ async def get_order(order_identifier: str, user_id: int = Query(1)):
         "order_identifier": order_identifier,
         "user_id": user_id,
     })
-    return json.loads(result)
+    return _parse_tool_result(result)
 
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
