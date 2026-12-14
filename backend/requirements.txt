@@ -21,7 +21,7 @@ torch==2.6.0
 
 # ── LangChain / LangGraph ─────────────────────────────────────────────────────
 langchain==0.3.3
-langchain-core==0.3.10
+langchain-core==0.3.63
 langchain-openai==0.2.2
 langchain-anthropic==0.2.3
 langchain-ollama==0.2.3
