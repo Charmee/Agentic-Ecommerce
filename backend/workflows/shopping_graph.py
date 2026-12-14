@@ -52,18 +52,36 @@ class ShoppingState(TypedDict):
 
 # ── Intent Detection ──────────────────────────────────────────────────────────
 
+
 _INTENT_CLASSIFIER_PROMPT = """You are an intent classifier for an e-commerce AI platform.
 
-Given the user's latest message, classify the intent into exactly one of:
-  - "shopping"   – product search, recommendations, comparisons, cart management, checkout
-  - "pricing"    – price analysis, deals, discounts, EMI queries
-  - "support"    – order tracking, returns, refunds, delivery questions, complaints
-  - "inventory"  – stock level queries (admin only)
-  - "general"    – greetings, platform info, anything else
+Classify the user's latest message into exactly one of:
 
-Respond with ONLY the intent word, nothing else.
+- "shopping" – product search, product discovery, recommendations,
+  product comparisons, cart management, checkout, or finding products
+  within a specified budget or price range.
+
+- "pricing" – price analysis, discount analysis, deals,
+  EMI queries, price trends, or questions about pricing policies.
+
+- "support" – order tracking, returns, refunds, delivery questions,
+  complaints.
+
+- "inventory" – stock level queries (admin only).
+
+- "general" – greetings, platform information, or anything else.
+
+IMPORTANT ROUTING RULES:
+1. "Find phones under ₹5,000" = shopping.
+2. "Show laptops within ₹50,000" = shopping.
+3. "Compare prices of these two phones" = pricing.
+4. "Find the biggest discounts" = pricing.
+5. "What is EMI on this phone?" = pricing.
+6. If the user wants to find or buy a product, choose shopping,
+   even when a budget is mentioned.
+
+Respond with ONLY the intent word.
 """
-
 
 async def intent_detection(state: ShoppingState) -> dict:
     """Classify user intent to route to the correct agent."""

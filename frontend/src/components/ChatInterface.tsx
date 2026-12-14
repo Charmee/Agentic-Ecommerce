@@ -90,18 +90,21 @@ export default function ChatInterface() {
       };
 
       setMessages((prev) => [...prev, assistantMsg]);
-    } catch (err) {
-      const errorMsg: Message = {
-        id: uuidv4(),
-        role: "assistant",
-        content: "⚠️ Sorry, I encountered an error. Please make sure the backend is running and try again.",
-        timestamp: new Date(),
-      };
-      setMessages((prev) => [...prev, errorMsg]);
-    } finally {
-      setLoading(false);
-      inputRef.current?.focus();
-    }
+      }  catch (err) {
+          console.error("Chat API Error:", err);
+
+          const errorMessage =
+            err instanceof Error ? err.message : String(err);
+
+          const errorMsg: Message = {
+            id: uuidv4(),
+            role: "assistant",
+            content: `⚠️ ${errorMessage}`,
+            timestamp: new Date(),
+          };
+
+          setMessages((prev) => [...prev, errorMsg]);
+        }
   };
 
   const handleSubmit = (e: React.FormEvent) => {

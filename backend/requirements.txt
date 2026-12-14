@@ -24,6 +24,7 @@ langchain==0.3.3
 langchain-core==0.3.10
 langchain-openai==0.2.2
 langchain-anthropic==0.2.3
+langchain-ollama==0.2.3
 langgraph==0.2.35
 
 # ── Auth (optional – extend later) ───────────────────────────────────────────
